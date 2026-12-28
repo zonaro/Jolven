@@ -11,7 +11,12 @@ plugins {
 }
 
 android {
-    sourceSets.maybeCreate("freeDynamic").assets.srcDir(layout.buildDirectory.dir("generated/core-hashes").get().asFile)
+    sourceSets.maybeCreate("freeDynamic").assets.srcDir(
+        layout.buildDirectory
+            .dir("generated/core-hashes")
+            .get()
+            .asFile,
+    )
     defaultConfig {
         versionCode = 257
         versionName = "1.18.0" // Always remember to update Cores Tag!
@@ -239,9 +244,10 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 
 val generateCoreHashes by tasks.registering {
     description = "Generates SHA-256 hashes for cores downloaded by the freeDynamic variant."
-    val cores = fileTree("$rootDir/lemuroid-cores") {
-        include("lemuroid_core_*/src/main/jniLibs/*/*.so")
-    }
+    val cores =
+        fileTree("$rootDir/lemuroid-cores") {
+            include("lemuroid_core_*/src/main/jniLibs/*/*.so")
+        }
     inputs.files(cores)
     outputs.dir(layout.buildDirectory.dir("generated/core-hashes"))
     doLast {

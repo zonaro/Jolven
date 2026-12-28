@@ -6,6 +6,7 @@ import android.provider.OpenableColumns
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 import java.io.File
 import java.util.UUID
+import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.Dispatchers

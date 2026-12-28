@@ -31,13 +31,21 @@ object CoverUtils {
         }
     }
 
+    // Keep downloaded covers outside Android's reclaimable cache and cloud backup.
+    private fun coverDirectory(context: Context): java.io.File {
+        val directory = context.noBackupFilesDir.resolve("covers")
+        val old = context.cacheDir.resolve("image_cache")
+        if (!directory.exists() && old.isDirectory) old.renameTo(directory)
+        return directory
+    }
+
     fun buildImageLoader(applicationContext: Context): ImageLoader =
         ImageLoader
             .Builder(applicationContext)
             .diskCache(
                 DiskCache
                     .Builder()
-                    .directory(applicationContext.cacheDir.resolve("image_cache"))
+                    .directory(coverDirectory(applicationContext))
                     .maxSizePercent(0.20)
                     .maximumMaxSizeBytes(500L.megaBytes())
                     .build(),
