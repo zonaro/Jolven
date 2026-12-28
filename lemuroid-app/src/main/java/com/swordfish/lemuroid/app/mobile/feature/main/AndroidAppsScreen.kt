@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import androidx.navigation.NavController
+import androidx.navigation.NavHostController
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidScaffold
 import kotlinx.coroutines.Dispatchers
@@ -94,7 +94,7 @@ private fun Context.openSafely(intent: Intent) {
 
 @Composable
 fun AndroidAppsScreen(
-    navController: NavController,
+    navController: NavHostController,
     activity: MainActivity,
     gamesOnly: Boolean,
 ) {
