@@ -1,5 +1,6 @@
 package com.swordfish.lemuroid.app.mobile.feature.settings.advanced
 
+import com.swordfish.lemuroid.app.shared.rumble.RumbleDestination
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidAlertDialog
@@ -81,11 +82,32 @@ private fun InputSettings() {
             title = { Text(text = stringResource(id = R.string.settings_title_enable_rumble)) },
             subtitle = { Text(text = stringResource(id = R.string.settings_description_enable_rumble)) },
         )
-        LemuroidSettingsSwitch(
+        val legacyDeviceRumble =
+            booleanPreferenceState(R.string.pref_key_enable_device_rumble, false)
+        val destinationValues = RumbleDestination.entries.map { it.preferenceValue }
+        LemuroidSettingsList(
             enabled = rumbleEnabled.value,
-            state = booleanPreferenceState(R.string.pref_key_enable_device_rumble, false),
-            title = { Text(text = stringResource(id = R.string.settings_title_enable_device_rumble)) },
-            subtitle = { Text(text = stringResource(id = R.string.settings_description_enable_device_rumble)) },
+            state =
+                indexPreferenceState(
+                    R.string.pref_key_rumble_destination,
+                    if (legacyDeviceRumble.value) {
+                        RumbleDestination.AUTO.preferenceValue
+                    } else {
+                        RumbleDestination.CONTROLLER.preferenceValue
+                    },
+                    destinationValues,
+                ),
+            title = { Text(text = stringResource(R.string.settings_title_rumble_destination)) },
+            items =
+                listOf(
+                    stringResource(R.string.settings_rumble_destination_auto),
+                    stringResource(R.string.settings_rumble_destination_controller),
+                    stringResource(R.string.settings_rumble_destination_device),
+                ),
+            useSelectedValueAsSubtitle = true,
+            subtitle = {
+                Text(text = stringResource(R.string.settings_description_rumble_destination))
+            },
         )
         LemuroidSettingsSlider(
             state =

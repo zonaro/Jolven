@@ -16,6 +16,8 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -269,7 +271,7 @@ class MainActivity :
                             MainNavigationBar(currentRoute, navController, navigationSuiteType)
                         }
                     } else {
-                        Column(modifier = focusModifier) {
+                        Column(modifier = focusModifier.verticalScroll(rememberScrollState())) {
                             MainNavigationBar(currentRoute, navController, navigationSuiteType)
                         }
                     }

@@ -281,4 +281,10 @@
     <string name="saves_backup_action_continue">Continue</string>
     <string name="saves_backup_action_cancel">Cancel</string>
     <string name="game_menu_fast_forward_note">Speed depends on the core and hardware.</string>
+
+    <string name="settings_title_rumble_destination">Rumble destination</string>
+    <string name="settings_description_rumble_destination">Automatic uses controller rumble when available; otherwise, it uses device vibration</string>
+    <string name="settings_rumble_destination_auto">Automatic</string>
+    <string name="settings_rumble_destination_controller">Controller only</string>
+    <string name="settings_rumble_destination_device">Device vibration</string>
 </resources>
