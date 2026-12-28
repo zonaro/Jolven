@@ -82,7 +82,7 @@ class BaseGameScreenViewModel(
     internal val touchControls =
         GameViewModelTouchControls(
             settingsManager,
-            TouchControllerSettingsManager(sharedPreferences),
+            TouchControllerSettingsManager(com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper.getSharedPreferences(appContext), system.id.dbname),
             inputs,
             tilt,
             sideEffects,

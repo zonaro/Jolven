@@ -204,7 +204,7 @@ class SaveSyncManagerImpl(
                     Document.COLUMN_MIME_TYPE,
                     Document.COLUMN_LAST_MODIFIED,
                 )
-            val children =
+            val children: List<RemoteEntry> =
                 contentResolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
                     check(!cursor.extras.getBoolean(DocumentsContract.EXTRA_LOADING))
                     // Some providers do not return columns in projection order, so look them up by name.
@@ -212,7 +212,7 @@ class SaveSyncManagerImpl(
                     val nameIndex = cursor.getColumnIndexOrThrow(Document.COLUMN_DISPLAY_NAME)
                     val mimeIndex = cursor.getColumnIndexOrThrow(Document.COLUMN_MIME_TYPE)
                     val modifiedIndex = cursor.getColumnIndexOrThrow(Document.COLUMN_LAST_MODIFIED)
-                    buildList {
+                    buildList<RemoteEntry> {
                         while (cursor.moveToNext()) {
                             val name = cursor.getString(nameIndex) ?: continue
                             val documentId = cursor.getString(idIndex)
