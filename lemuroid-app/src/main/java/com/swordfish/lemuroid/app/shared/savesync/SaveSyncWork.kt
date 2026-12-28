@@ -74,6 +74,7 @@ class SaveSyncWork(
             throw e
         } catch (e: Throwable) {
             Timber.e(e, "Error in saves sync")
+            return Result.failure()
         }
 
         return Result.success()
