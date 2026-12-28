@@ -128,6 +128,7 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                         .fillMaxSize()
                         .onGloballyPositioned { fullScreenPosition.value = it.boundsInRoot() },
                 sessionState = gameState.value.session,
+                video = gameState.value.video,
                 hasTouchScreen = viewModel.hasTouchScreen,
             )
 

@@ -30,6 +30,8 @@ class SettingsManager(
             context.resources.getStringArray(R.array.pref_key_shader_filter_values).first(),
         )
 
+    suspend fun performanceMode() = booleanPreference(R.string.pref_key_performance_mode, false)
+
     suspend fun hdMode() = booleanPreference(R.string.pref_key_hd_mode, false)
 
     suspend fun hdModeQuality() = HDModeQuality.parse(intPreference(R.string.pref_key_hd_mode_quality, 1))

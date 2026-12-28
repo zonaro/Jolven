@@ -102,6 +102,7 @@ class BaseGameScreenViewModel(
         )
 
     data class GameState(
+        val video: com.swordfish.lemuroid.app.shared.settings.GameVideoSettings? = null,
         val session: SessionState = SessionState.Closed,
         val busy: Boolean = false,
         val exiting: Boolean = false,
@@ -142,7 +143,14 @@ class BaseGameScreenViewModel(
                 .first()
                 .gameData
 
-        val config = GameSessionConfig.build(appContext, data, systemCoreConfig, settingsManager)
+        val video = com.swordfish.lemuroid.app.shared.settings.GameVideoSettings(
+            settingsManager.performanceMode(),
+            settingsManager.screenFilter(),
+            if (settingsManager.hdMode()) settingsManager.hdModeQuality() else null,
+            settingsManager.enableImmersiveMode(),
+        )
+        mutableState.update { it.copy(video = video) }
+        val config = GameSessionConfig.build(appContext, data, systemCoreConfig, settingsManager, video)
 
         LibretroDroidSession.create(config, data.saveRAMData, data.initialState)
 
@@ -264,7 +272,13 @@ class BaseGameScreenViewModel(
     fun toggleFastForward() {
         if (state.value.session != SessionState.Ready) return
         LibretroDroidSession.apply {
-            frameSpeed = if (frameSpeed == 1) 2 else 1
+            frameSpeed = when (frameSpeed) {
+                1 -> 2
+                2 -> 4
+                4 -> 8
+                8 -> 16
+                else -> 1
+            }
         }
     }
 

@@ -22,8 +22,13 @@ internal object GameSessionConfig {
         gameData: GameLoader.GameData,
         systemCoreConfig: SystemCoreConfig,
         settings: SettingsManager,
+        requestedVideo: com.swordfish.lemuroid.app.shared.settings.GameVideoSettings,
     ): SessionConfig {
         val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val video = requestedVideo.resolve(
+            activityManager.isLowRamDevice,
+            activityManager.deviceConfigurationInfo.reqGlEsVersion ushr 16,
+        )
         val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val hasMicrophonePermission =
             ContextCompat.checkSelfPermission(
@@ -47,16 +52,16 @@ internal object GameSessionConfig {
             shader =
                 ShaderChooser.getShaderForSystem(
                     context,
-                    settings.hdMode(),
-                    settings.hdModeQuality(),
-                    settings.screenFilter(),
+                    video.hdQuality != null,
+                    video.hdQuality ?: settings.hdModeQuality(),
+                    video.screenFilter,
                     GameSystem.findById(gameData.game.systemId),
                 ),
             viewportAlignment = ViewportAlignment.CENTER,
             preferLowLatencyAudio = settings.lowLatencyAudio(),
             rumbleEventsEnabled = settings.enableRumble(),
             enableMicrophone = systemCoreConfig.supportsMicrophone && hasMicrophonePermission,
-            immersiveMode = if (settings.enableImmersiveMode()) ImmersiveMode(blendFactor = 0.05f) else null,
+            immersiveMode = if (video.immersiveMode) ImmersiveMode(blendFactor = 0.05f) else null,
             glesVersion =
                 if (activityManager.deviceConfigurationInfo.reqGlEsVersion >= 0x30000) {
                     SessionConfig.GlesVersion.GLES_3

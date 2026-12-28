@@ -15,6 +15,7 @@ fun GameSurface(
     modifier: Modifier = Modifier,
     sessionState: SessionState,
     hasTouchScreen: Boolean,
+    video: com.swordfish.lemuroid.app.shared.settings.GameVideoSettings?,
 ) {
     if (sessionState != SessionState.Ready) {
         Box(modifier = modifier)
@@ -25,6 +26,13 @@ fun GameSurface(
         modifier = modifier,
         factory = { viewContext ->
             SurfaceView(viewContext).apply {
+                if (video?.performanceMode == true) {
+                    addOnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ ->
+                        val scaled = video.fixedSurfaceSize(right - left, bottom - top)
+                        if (scaled == null) holder.setSizeFromLayout()
+                        else holder.setFixedSize(scaled.first, scaled.second)
+                    }
+                }
                 keepScreenOn = true
                 isFocusable = false
                 isFocusableInTouchMode = false

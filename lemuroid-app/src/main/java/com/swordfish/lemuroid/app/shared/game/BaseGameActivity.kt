@@ -219,6 +219,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
         val intent =
             Intent(this, getDialogClass()).apply {
+                putExtra(GameMenuContract.EXTRA_FRAME_SPEED, LibretroDroidSession.frameSpeed)
                 this.putExtra(GameMenuContract.EXTRA_CORE_OPTIONS, options.toTypedArray())
                 this.putExtra(GameMenuContract.EXTRA_ADVANCED_CORE_OPTIONS, advancedOptions.toTypedArray())
                 this.putExtra(
@@ -404,7 +405,10 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                         true,
                     )
             }
-            if (data?.hasExtra(GameMenuContract.RESULT_ENABLE_FAST_FORWARD) == true) {
+            if (data?.hasExtra(GameMenuContract.RESULT_SET_FRAME_SPEED) == true) {
+                val speed = data.getIntExtra(GameMenuContract.RESULT_SET_FRAME_SPEED, 1)
+                LibretroDroidSession.frameSpeed = if (speed in listOf(1, 2, 4, 8, 16)) speed else 1
+            } else if (data?.hasExtra(GameMenuContract.RESULT_ENABLE_FAST_FORWARD) == true) {
                 val fastForwardEnabled =
                     data.getBooleanExtra(
                         GameMenuContract.RESULT_ENABLE_FAST_FORWARD,
