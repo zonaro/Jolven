@@ -13,7 +13,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.shared.compose.layout.LazyWeightedVerticalGrid
-import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidEmptyView
+import androidx.compose.material3.FilledTonalButton
+import com.swordfish.lemuroid.app.mobile.feature.main.MainRoute
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidScaffold
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidSystemCard
 import com.swordfish.lemuroid.app.shared.systems.MetaSystemInfo
@@ -35,6 +36,7 @@ fun MetaSystemsScreen(
             MetaSystemsScreenContent(
                 modifier = Modifier.padding(padding),
                 metaSystems = metaSystems.value,
+                onAndroid = { navController.navigate(MainRoute.ANDROID.route) },
                 onSystemClicked = { navController.navigate("systems/${it.metaSystem.name}") },
             )
         },
@@ -45,19 +47,18 @@ fun MetaSystemsScreen(
 private fun MetaSystemsScreenContent(
     modifier: Modifier = Modifier,
     metaSystems: List<MetaSystemInfo>,
+    onAndroid: () -> Unit,
     onSystemClicked: (MetaSystemInfo) -> Unit,
 ) {
-    if (metaSystems.isEmpty()) {
-        LemuroidEmptyView(modifier = modifier)
-        return
-    }
-
     LazyWeightedVerticalGrid(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         targetItemWidth = 144.dp,
         spacing = 16.dp,
     ) {
+        items(1, key = { "android-games" }) {
+            FilledTonalButton(onClick = onAndroid) { Text(stringResource(R.string.android_games)) }
+        }
         items(metaSystems.size, key = { metaSystems[it].metaSystem }) { index ->
             val system = metaSystems[index]
             LemuroidSystemCard(

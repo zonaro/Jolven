@@ -59,19 +59,7 @@ class StorageAccessFrameworkProvider(
             while (directoryDocumentIds.isNotEmpty()) {
                 val currentDirectoryDocumentId = directoryDocumentIds.removeAt(0)
 
-                val result =
-                    runCatching {
-                        listBaseStorageFiles(rootUri, currentDirectoryDocumentId)
-                    }
-                if (result.isFailure) {
-                    Timber.e(result.exceptionOrNull(), "Error while listing files")
-                }
-
-                val (files, directories) =
-                    result.getOrDefault(
-                        listOf<BaseStorageFile>() to listOf<String>(),
-                    )
-
+                val (files, directories) = listBaseStorageFiles(rootUri, currentDirectoryDocumentId)
                 emit(files)
                 directoryDocumentIds.addAll(directories)
             }
@@ -96,6 +84,7 @@ class StorageAccessFrameworkProvider(
                 DocumentsContract.Document.COLUMN_MIME_TYPE,
             )
         context.contentResolver.query(childrenUri, projection, null, null, null)?.use {
+            check(!it.extras.getBoolean(DocumentsContract.EXTRA_LOADING)) { "Directory still loading" }
             while (it.moveToNext()) {
                 val documentId = it.getString(0)
                 val documentName = it.getString(1)
@@ -120,7 +109,7 @@ class StorageAccessFrameworkProvider(
                     )
                 }
             }
-        }
+        } ?: error("Could not read ROM directory")
 
         return resultFiles to resultDirectories
     }

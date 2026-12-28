@@ -73,10 +73,12 @@ class LemuroidLibrary(
                     gamesFound += batch.gamesFound
                     emit(IndexProgress(filesProcessed, gamesFound))
                 }
+                if (filesProcessed > 0) cleanUp(startedAtMs)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Throwable) {
                 Timber.e(e, "Library indexing stopped due to exception")
-            } finally {
-                cleanUp(startedAtMs)
+                return@flow
             }
 
             val executionTime = System.currentTimeMillis() - startedAtMs

@@ -37,6 +37,15 @@ class SavesManager(
                     }
 
                     val saveFile = getSaveFile(getSaveRAMFileName(game))
+                    if (saveFile.isFile && saveFile.length() > 0) {
+                        try {
+                            val previous = File(saveFile.parentFile?.parentFile, "saves-previous")
+                            previous.mkdirs()
+                            File(previous, saveFile.name).writeBytesAtomic(saveFile.readBytes())
+                        } catch (error: java.io.IOException) {
+                            android.util.Log.w("SavesManager", "Could not preserve previous save", error)
+                        }
+                    }
                     saveFile.writeBytesAtomic(data)
                 }
             result.getOrNull()

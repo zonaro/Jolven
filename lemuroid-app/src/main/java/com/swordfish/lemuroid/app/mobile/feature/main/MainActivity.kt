@@ -153,6 +153,16 @@ class MainActivity :
         MainViewModel.Factory(applicationContext, saveSyncManager, coreUpdater)
     }
 
+    private val homePress = mutableStateOf(0)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+            setIntent(intent)
+            homePress.value++
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             SystemBarStyle.dark(Color.TRANSPARENT),
@@ -178,6 +188,10 @@ class MainActivity :
 
     @Composable
     private fun MainScreen(navController: NavHostController) {
+        val homeRequest = homePress.value
+        LaunchedEffect(homeRequest) {
+            if (homeRequest > 0) navController.popBackStack(MainRoute.HOME.route, false)
+        }
         val navBackStackEntry = navController.currentBackStackEntryAsState()
         val currentDestination = navBackStackEntry.value?.destination
         val currentRoute =
@@ -277,6 +291,7 @@ class MainActivity :
                     exitTransition = { lemuroidNavigationExitTransition },
                 ) {
                     composable(MainRoute.HOME) {
+                        androidx.activity.compose.BackHandler(enabled = intent.hasCategory(Intent.CATEGORY_HOME)) {}
                         HomeScreen(
                             navController = navController,
                             commonActions = commonActions,
@@ -319,6 +334,12 @@ class MainActivity :
                             onGameLongClick = onGameLongClick,
                             onGameFavoriteToggle = onGameFavoriteToggle,
                         )
+                    }
+                    composable(MainRoute.APPS) {
+                        AndroidAppsScreen(navController, this@MainActivity, gamesOnly = false)
+                    }
+                    composable(MainRoute.ANDROID) {
+                        AndroidAppsScreen(navController, this@MainActivity, gamesOnly = true)
                     }
                     composable(MainRoute.SYSTEMS) {
                         MetaSystemsScreen(
