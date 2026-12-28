@@ -15,14 +15,13 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidAlertDialog
 import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -34,6 +33,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.KeyEvent as ComposeKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -43,6 +43,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.fredporciuncula.flow.preferences.FlowSharedPreferences
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.feature.app.LemuroidApp
+import com.swordfish.lemuroid.app.mobile.feature.app.LemuroidAppViewModel
 import com.swordfish.lemuroid.app.mobile.feature.editgame.EditGameScreen
 import com.swordfish.lemuroid.app.mobile.feature.editgame.EditGameViewModel
 import com.swordfish.lemuroid.app.mobile.feature.favorites.FavoritesScreen
@@ -70,12 +72,11 @@ import com.swordfish.lemuroid.app.mobile.feature.systems.MetaSystemsScreen
 import com.swordfish.lemuroid.app.mobile.feature.systems.MetaSystemsViewModel
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidActionHelp
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidActionSync
-import com.swordfish.lemuroid.app.mobile.shared.compose.utils.FocusRestore
-import com.swordfish.lemuroid.app.mobile.shared.compose.utils.restoreFocusOnEnter
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidAlertDialog
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.lemuroidNavigationEnterTransition
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.lemuroidNavigationExitTransition
-import com.swordfish.lemuroid.app.mobile.feature.app.LemuroidApp
-import com.swordfish.lemuroid.app.mobile.feature.app.LemuroidAppViewModel
+import com.swordfish.lemuroid.app.mobile.shared.compose.utils.FocusRestore
+import com.swordfish.lemuroid.app.mobile.shared.compose.utils.restoreFocusOnEnter
 import com.swordfish.lemuroid.app.shared.GameInteractor
 import com.swordfish.lemuroid.app.shared.game.BaseGameActivity
 import com.swordfish.lemuroid.app.shared.game.GameLauncher
@@ -83,11 +84,12 @@ import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.app.shared.library.PendingOperationsMonitor
 import com.swordfish.lemuroid.app.shared.main.BusyActivity
 import com.swordfish.lemuroid.app.shared.main.GameLaunchTaskHandler
+import com.swordfish.lemuroid.app.shared.saves.SavesImportExportManager
 import com.swordfish.lemuroid.app.shared.savesync.SaveSyncWork
 import com.swordfish.lemuroid.app.shared.settings.SettingsInteractor
 import com.swordfish.lemuroid.common.coroutines.safeLaunch
-import com.swordfish.lemuroid.ext.feature.review.ReviewManager
 import com.swordfish.lemuroid.common.preferences.SharedPreferencesProvider
+import com.swordfish.lemuroid.ext.feature.review.ReviewManager
 import com.swordfish.lemuroid.lib.android.RetrogradeComponentActivity
 import com.swordfish.lemuroid.lib.bios.BiosManager
 import com.swordfish.lemuroid.lib.core.CoresSelection
@@ -101,11 +103,10 @@ import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 import dagger.Provides
 import de.charlex.compose.material3.HtmlText
+import javax.inject.Inject
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.serialization.json.Json
-import javax.inject.Inject
-import androidx.compose.ui.input.key.KeyEvent as ComposeKeyEvent
 
 @OptIn(DelicateCoroutinesApi::class)
 class MainActivity :
@@ -143,6 +144,9 @@ class MainActivity :
 
     @Inject
     lateinit var settingsInteractor: SettingsInteractor
+
+    @Inject
+    lateinit var savesImportExportManager: SavesImportExportManager
 
     @Inject
     lateinit var inputDeviceManager: InputDeviceManager
@@ -382,6 +386,7 @@ class MainActivity :
                                             applicationContext,
                                             settingsInteractor,
                                             saveSyncManager,
+                                            savesImportExportManager,
                                             FlowSharedPreferences(
                                                 SharedPreferencesHelper.getLegacySharedPreferences(
                                                     applicationContext,

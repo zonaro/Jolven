@@ -32,6 +32,7 @@ import com.swordfish.lemuroid.common.coroutines.launchOnState
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
+import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 import dagger.android.support.AndroidSupportInjection
 import javax.inject.Inject
 
@@ -44,6 +45,9 @@ class TVHomeFragment : BrowseSupportFragment() {
 
     @Inject
     lateinit var saveSyncManager: SaveSyncManager
+
+    @Inject
+    lateinit var directoriesManager: DirectoriesManager
 
     override fun onAttach(context: Context) {
         AndroidSupportInjection.inject(this)
@@ -233,10 +237,14 @@ class TVHomeFragment : BrowseSupportFragment() {
         }
 
     private fun launchFolderPicker() {
-        if (TVHelper.isSAFSupported(requireContext())) {
-            StorageFrameworkPickerLauncher.pickFolder(requireContext())
-        } else {
-            TVFolderPickerLauncher.pickFolder(requireContext())
+        val context = requireContext()
+        when {
+            TVHelper.isSAFSupported(context) -> StorageFrameworkPickerLauncher.pickFolder(context)
+            TVHelper.hasAllFilesAccess() -> TVFolderPickerLauncher.pickFolder(context)
+            else -> {
+                val message = getString(R.string.dialog_saf_not_found, directoriesManager.getInternalRomsDirectory())
+                android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+            }
         }
     }
 
