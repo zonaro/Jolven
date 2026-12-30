@@ -132,11 +132,51 @@ internal object RomPatch {
         for (mode in 0..8) add(listOf(Op(mode, 4), Op(-1, 1)))
     }
 
+    // xdelta3 flushes each LZMA2 section at a window boundary and keeps
+    // three independent dictionaries. Do not require a complete XZ footer.
+    private class CompressedSection : java.io.InputStream() {
+        private var source: Reader? = null
+        private var decoder: org.tukaani.xz.LZMA2InputStream? = null
+        override fun read(): Int {
+            val reader = source ?: return -1
+            return if (reader.pos == reader.end) -1 else reader.byte()
+        }
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            val reader = source ?: return -1
+            if (reader.pos == reader.end) return -1
+            val n = minOf(len, reader.end - reader.pos)
+            reader.data.copyInto(b, off, reader.pos, reader.pos + n)
+            reader.pos += n
+            return n
+        }
+        fun expand(section: Reader): Reader {
+            val size = section.number()
+            require(size in 1..LIMIT)
+            source = section
+            if (decoder == null) {
+                for (b in listOf(253, 55, 122, 88, 90, 0)) require(section.byte() == b)
+                section.section(6)
+                val header = section.section((section.data[section.pos].toInt().and(255) + 1) * 4)
+                require(header.byte() >= 1 && header.byte() == 0)
+                require(header.number() == 33 && header.number() == 1)
+                val prop = header.byte()
+                require(prop <= 24)
+                val dictionary = (2 or (prop and 1)) shl (prop / 2 + 11)
+                decoder = org.tukaani.xz.LZMA2InputStream(this, dictionary)
+            }
+            val bytes = ByteArray(size)
+            java.io.DataInputStream(requireNotNull(decoder)).readFully(bytes)
+            source = null
+            return Reader(bytes)
+        }
+    }
+
     private fun delta(rom: ByteArray, patch: ByteArray): ByteArray {
         val r = Reader(patch, 4)
         val flags = r.byte()
         require(flags and 250 == 0) { "Tabela VCDIFF personalizada não suportada" }
-        if (flags and 1 != 0) r.byte()
+        val compression = if (flags and 1 != 0) r.byte() else 0
+        val sections = Array(3) { CompressedSection() }
         if (flags and 4 != 0) r.section(r.number())
         var out = ByteArray(0)
         var base = 0
@@ -151,15 +191,20 @@ internal object RomPatch {
             val size = window.number()
             require(size in 1..(LIMIT - base))
             if (base + size > out.size) out = out.copyOf(maxOf(base + size, minOf(LIMIT, out.size * 2)))
-            require(window.byte() == 0) { "XDelta com compressão secundária não suportado" }
+            val compressed = window.byte()
+            require(compressed in 0..7 && (compressed == 0 || compression == 2)) { "Compressão XDelta não suportada" }
             val d = window.number()
             val i = window.number()
             val a = window.number()
             var checksum = 0L
             if (mode and 4 != 0) repeat(4) { checksum = checksum * 256 + window.byte() }
-            val data = window.section(d)
-            val commands = window.section(i)
-            val addresses = window.section(a)
+            fun part(index: Int, length: Int): Reader {
+                val encoded = window.section(length)
+                return if ((compressed and (1 shl index)) == 0) encoded else sections[index].expand(encoded)
+            }
+            val data = part(0, d)
+            val commands = part(1, i)
+            val addresses = part(2, a)
             require(window.pos == window.end)
             val near = IntArray(4)
             val same = IntArray(768)
@@ -173,7 +218,7 @@ internal object RomPatch {
                         -2 -> out.fill(data.byte().toByte(), base + n, base + n + count)
                         -1 -> {
                             val chunk = data.section(count)
-                            patch.copyInto(out, base + n, chunk.pos, chunk.end)
+                            chunk.data.copyInto(out, base + n, chunk.pos, chunk.end)
                         }
                         else -> {
                             val address = when (op.mode) {

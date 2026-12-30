@@ -19,6 +19,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import com.swordfish.lemuroid.lib.android.RetrogradeComponentActivity
 import com.swordfish.lemuroid.lib.library.LemuroidLibrary
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
@@ -35,7 +37,11 @@ import javax.inject.Inject
 class BrowserActivity : RetrogradeComponentActivity() {
     @Inject lateinit var db: RetrogradeDatabase
     @Inject lateinit var library: LemuroidLibrary
-    private val prefs by lazy { getSharedPreferences("web", MODE_PRIVATE) }
+    private val profiles by lazy { WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) }
+    private val global by lazy { getSharedPreferences("web-profile", MODE_PRIVATE) }
+    private val profile by lazy { if (profiles) global.getInt("active", 0) else 0 }
+    private val prefs by lazy { getSharedPreferences(if (profile == 0) "web" else "web-$profile", MODE_PRIVATE) }
+    private val jar get() = if (profiles) WebViewCompat.getProfile(current).cookieManager else CookieManager.getInstance()
     private val imports by lazy { GameImports(this) }
     private val tabs = mutableListOf<WebView>()
     private lateinit var current: WebView
@@ -198,9 +204,9 @@ class BrowserActivity : RetrogradeComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = back()
         })
-        val restored = savedInstanceState?.getStringArrayList("tabs").orEmpty()
+        val restored = savedInstanceState?.takeIf { it.getInt("profile") == profile }?.getStringArrayList("tabs").orEmpty()
         restored.filter(::web).take(10).forEach { newTab(it) }
-        if (tabs.isEmpty()) newTab(incoming(intent) ?: "https://www.google.com/")
+        if (tabs.isEmpty()) newTab(if (savedInstanceState == null) incoming(intent) ?: "https://www.google.com/" else "https://www.google.com/")
     }
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -208,6 +214,7 @@ class BrowserActivity : RetrogradeComponentActivity() {
     }
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        outState.putInt("profile", profile)
         outState.putStringArrayList("tabs", ArrayList((tabs - current + current).mapNotNull { it.url?.take(4096) }))
     }
     private fun back() {
@@ -235,6 +242,7 @@ class BrowserActivity : RetrogradeComponentActivity() {
         progress.visibility = View.INVISIBLE
     }
     private fun closeTab(view: WebView) {
+        if (view !in tabs) return
         if (tabs.size <= 1) return finish()
         tabs.remove(view)
         if (view == current) activate(tabs.last())
@@ -254,6 +262,7 @@ class BrowserActivity : RetrogradeComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun newTab(url: String?): WebView {
         val view = WebView(this)
+        if (profile != 0) WebViewCompat.setProfile(view, "lemuroid-$profile")
         view.settings.apply {
             javaScriptEnabled = prefs.getBoolean("js", true)
             domStorageEnabled = true
@@ -266,7 +275,8 @@ class BrowserActivity : RetrogradeComponentActivity() {
             loadWithOverviewMode = true
             setSupportMultipleWindows(true)
         }
-        CookieManager.getInstance().setAcceptThirdPartyCookies(view, prefs.getBoolean("cookies", false))
+        val manager = if (profiles) WebViewCompat.getProfile(view).cookieManager else CookieManager.getInstance()
+        manager.setAcceptThirdPartyCookies(view, prefs.getBoolean("cookies", false))
         view.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean {
                 val link = request.url.toString()
@@ -339,7 +349,7 @@ class BrowserActivity : RetrogradeComponentActivity() {
                 else -> false
             }
         }
-        if (tabs.size >= 10) closeTab(tabs.first())
+        if (tabs.size >= 10) closeTab(tabs.first { it != current })
         tabs += view
         activate(view)
         if (url != null) navigate(url)
@@ -351,7 +361,7 @@ class BrowserActivity : RetrogradeComponentActivity() {
     }
     private fun menu() {
         val js = current.settings.javaScriptEnabled
-        val cookies = CookieManager.getInstance().acceptThirdPartyCookies(current)
+        val cookies = jar.acceptThirdPartyCookies(current)
         val desktop = current.settings.userAgentString.contains("X11; Linux x86_64")
         val links = listOf(
             "Avançar", "Atualizar", "Adicionar aos favoritos", "Favoritos", "Histórico",
@@ -359,7 +369,7 @@ class BrowserActivity : RetrogradeComponentActivity() {
             "Importar arquivo local", "Downloads", if (desktop) "Versão móvel" else "Versão para computador",
             if (js) "Desativar JavaScript" else "Ativar JavaScript",
             if (cookies) "Bloquear cookies de terceiros" else "Permitir cookies de terceiros",
-            "Limpar dados de navegação", "Fechar navegador",
+            "Limpar dados de navegação", "Fechar navegador", "Perfis de navegação",
         )
         choose("Navegador", links) { index ->
             when (index) {
@@ -428,24 +438,34 @@ class BrowserActivity : RetrogradeComponentActivity() {
                 }
                 12 -> {
                     prefs.edit().putBoolean("cookies", !cookies).apply()
-                    tabs.forEach { CookieManager.getInstance().setAcceptThirdPartyCookies(it, !cookies) }
+                    tabs.forEach { jar.setAcceptThirdPartyCookies(it, !cookies) }
                     current.reload()
                 }
                 13 -> AlertDialog.Builder(this).setTitle("Apagar histórico, cookies, cache e dados de sites?")
                     .setMessage("As abas serão fechadas e as sessões dos sites serão encerradas.")
                     .setPositiveButton("Apagar") { _, _ ->
                         prefs.edit().remove("history").apply()
-                        CookieManager.getInstance().removeAllCookies(null)
-                        WebStorage.getInstance().deleteAllData()
+                        jar.removeAllCookies(null)
+                        if (profiles) WebViewCompat.getProfile(current).webStorage.deleteAllData() else WebStorage.getInstance().deleteAllData()
                         current.clearCache(true)
                         finish()
                     }.setNegativeButton("Cancelar", null).show()
                 14 -> finish()
+                15 -> {
+                    if (!profiles) toast("Atualize o Android System WebView para usar perfis")
+                    else choose("Perfil • trocar fecha as abas", listOf("Pessoal", "Jogos", "Trabalho")) { target ->
+                        if (target != profile) {
+                            global.edit().putInt("active", target).apply()
+                            setIntent(Intent(this, BrowserActivity::class.java))
+                            recreate()
+                        }
+                    }
+                }
             }
         }
     }
 
-    private val downloadDir get() = File(noBackupFilesDir, "downloads").apply { mkdirs() }
+    private val downloadDir get() = File(noBackupFilesDir, if (profile == 0) "downloads" else "downloads-$profile").apply { mkdirs() }
     private fun downloads() {
         val list = downloadDir.listFiles().orEmpty().filter { it.isFile && !it.name.startsWith(".") }.sortedByDescending { it.lastModified() }
         choose("Downloads", list.map { it.name }) { i ->
@@ -463,6 +483,7 @@ class BrowserActivity : RetrogradeComponentActivity() {
 
     private suspend fun fetch(link: String, file: File, max: Long) {
         val ua = current.settings.userAgentString
+        val cookieJar = jar
         withContext(Dispatchers.IO) {
             var url = link
             repeat(6) {
@@ -473,7 +494,7 @@ class BrowserActivity : RetrogradeComponentActivity() {
                     connection.connectTimeout = 15000
                     connection.readTimeout = 45000
                     connection.setRequestProperty("User-Agent", ua)
-                    CookieManager.getInstance().getCookie(url)?.let { connection.setRequestProperty("Cookie", it) }
+                    cookieJar.getCookie(url)?.let { connection.setRequestProperty("Cookie", it) }
                     val code = connection.responseCode
                     if (code in listOf(301, 302, 303, 307, 308)) {
                         url = URI(url).resolve(requireNotNull(connection.getHeaderField("Location"))).toString()
@@ -578,7 +599,7 @@ class BrowserActivity : RetrogradeComponentActivity() {
     }
     override fun onPause() {
         if (::current.isInitialized) current.onPause()
-        CookieManager.getInstance().flush()
+        if (::current.isInitialized) jar.flush()
         super.onPause()
     }
     override fun onResume() {

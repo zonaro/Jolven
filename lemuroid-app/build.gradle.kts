@@ -196,6 +196,7 @@ dependencies {
     implementation(deps.libs.androidx.documentfile)
     implementation("org.apache.commons:commons-compress:1.28.0")
     implementation("org.tukaani:xz:1.10")
+    implementation("androidx.webkit:webkit:1.14.0")
     implementation(deps.libs.androidx.leanback.tvProvider)
     implementation(deps.libs.harmony)
     implementation(deps.libs.startup)

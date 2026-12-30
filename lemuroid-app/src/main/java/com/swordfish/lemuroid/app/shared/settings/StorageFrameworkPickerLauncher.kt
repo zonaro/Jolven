@@ -23,7 +23,7 @@ class StorageFrameworkPickerLauncher : RetrogradeActivity() {
         if (savedInstanceState == null) {
             val intent =
                 Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-                    this.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    this.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
                     this.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
                     this.addFlags(Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
                     this.putExtra(Intent.EXTRA_LOCAL_ONLY, true)
@@ -57,7 +57,7 @@ class StorageFrameworkPickerLauncher : RetrogradeActivity() {
             val newValue = resultData?.data
 
             if (newValue != null && newValue.toString() != currentValue) {
-                updatePersistableUris(newValue)
+                updatePersistableUris(newValue, resultData?.flags ?: 0)
 
                 sharedPreferences.edit().apply {
                     this.putString(preferenceKey, newValue.toString())
@@ -70,10 +70,10 @@ class StorageFrameworkPickerLauncher : RetrogradeActivity() {
         finish()
     }
 
-    private fun updatePersistableUris(uri: Uri) {
+    private fun updatePersistableUris(uri: Uri, flags: Int) {
         contentResolver.persistedUriPermissions
             .filter { it.isReadPermission }
-            .filter { it.uri != uri }
+            .filter { it.uri != uri && it.uri.toString() == SharedPreferencesHelper.getLegacySharedPreferences(this).getString(getString(com.swordfish.lemuroid.lib.R.string.pref_key_extenral_folder), null) }
             .forEach {
                 contentResolver.releasePersistableUriPermission(
                     it.uri,
