@@ -6,7 +6,7 @@ A implementação usa Android System WebView. A referência funcional para abas,
 
 ## Imagens
 
-Mantenha pressionada uma imagem para aplicar ao papel de parede, à capa ou ao fundo de um jogo. Confira a prévia e o jogo antes de confirmar. O fundo é exibido na ficha do jogo. Ações disponíveis para imagens diretas HTTPS ou data:image em base64, até 12 MiB e 48 megapixels. Canvas, blob e páginas que interceptam o toque podem impedir a seleção.
+Mantenha pressionada uma imagem para aplicar ao papel de parede, à capa ou ao fundo de um jogo. Confira a prévia e o jogo antes de confirmar. O fundo é exibido na ficha do jogo e nos três temas do Cartridge. Ações disponíveis para imagens diretas HTTPS ou data:image em base64, até 12 MiB e 48 megapixels. Canvas, blob e páginas que interceptam o toque podem impedir a seleção.
 
 ## ROMs e patches
 

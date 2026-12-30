@@ -7,6 +7,10 @@ package com.swordfish.lemuroid.app.mobile.feature.launcher
  * Capas escolhidas pela pessoa (file:, content:) ficam como estão.
  */
 object LauncherArt {
+    @androidx.compose.runtime.Composable
+    fun forGame(game: com.swordfish.lemuroid.lib.library.db.entity.Game): List<String> =
+        listOfNotNull(com.swordfish.lemuroid.app.mobile.feature.main.backgroundUrl(game)) + bigArt(game.coverFrontUrl)
+
     private const val HOST = "://thumbnails.libretro.com/"
     private const val BOXARTS = "/Named_Boxarts/"
 

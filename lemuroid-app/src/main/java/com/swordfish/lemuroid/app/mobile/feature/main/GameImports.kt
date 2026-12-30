@@ -111,10 +111,36 @@ internal class GameImports(private val host: BrowserActivity) {
         return matches
     }
 
-    fun offer(file: File, name: String) {
+    private fun identify(file: File, suggested: String): String {
+        val header = ByteArray(8)
+        file.inputStream().use { it.read(header) }
+        val magic = String(header, Charsets.ISO_8859_1)
+        val type = when {
+            magic.startsWith("BPS1") -> "bps"
+            magic.startsWith("UPS1") -> "ups"
+            magic.startsWith("PATCH") -> "ips"
+            magic.startsWith("\u00d6\u00c3\u00c4\u0000") -> "xdelta"
+            ext(suggested) == "jar" || ext(suggested) in archives -> return suggested
+            magic.startsWith("PK\u0003\u0004") -> "zip"
+            magic.startsWith("7z\u00bc\u00af\u0027\u001c") -> "7z"
+            magic.startsWith("\u001f\u008b") -> "gz"
+            magic.startsWith("BZh") -> "bz2"
+            magic.startsWith("\u00fd7zXZ") -> "xz"
+            else -> return suggested
+        }
+        return if (ext(suggested) == type) suggested else suggested.substringBeforeLast('.') + "." + type
+    }
+
+    fun offer(file: File, suggested: String) {
         host.work {
+            val name = withContext(Dispatchers.IO) { identify(file, suggested) }
             val entries = withContext(Dispatchers.IO) {
-                if (ext(name) in archives) scan(file, name) else emptyList()
+                if (ext(name) in archives) {
+                    runCatching { scan(file, name) }.getOrElse {
+                        withContext(Dispatchers.Main) { host.toast("Não foi possível ler o arquivo compactado. Você pode salvá-lo sem extrair.") }
+                        emptyList()
+                    }
+                } else emptyList()
             }
             val options = mutableListOf("Salvar arquivo original…")
             if (accepts(name)) options += if (ext(name) in RomPatch.extensions) "Aplicar patch…" else "Importar $name"

@@ -331,9 +331,9 @@ internal fun GameDetails(game: Game, library: LemuroidLibrary, close: () -> Unit
                             item {
                                 Text(game.systemId + " · " + game.fileName)
                                 Box(Modifier.fillMaxWidth().height(230.dp)) {
-                                    val bg = context.getSharedPreferences("game-backgrounds", 0).getString(storeKey, null)
+                                    val bg = backgroundUrl(game)
                                     if (bg != null) AsyncImage(
-                                        java.io.File(context.filesDir, "game-backgrounds/" + bg),
+                                        bg,
                                         "Plano de fundo",
                                         Modifier.fillMaxSize(),
                                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
@@ -387,4 +387,20 @@ private fun Gallery(label: String, urls: List<String>, choose: (String) -> Unit)
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(images) { url -> AsyncImage(url, label, Modifier.height(160.dp).widthIn(min = 110.dp, max = 270.dp).clickable { choose(url) }) }
     }
+}
+
+@Composable
+internal fun backgroundUrl(game: Game): String? {
+    val context = LocalContext.current
+    val preferences = remember(context) { context.getSharedPreferences("game-backgrounds", 0) }
+    val key = game.systemId + "|" + game.fileUri
+    var file by remember(key) { mutableStateOf(preferences.getString(key, null)) }
+    DisposableEffect(key, preferences) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { store, changed ->
+            if (changed == key) file = store.getString(key, null)
+        }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    return file?.let { Uri.fromFile(java.io.File(context.filesDir, "game-backgrounds/" + it)).toString() }
 }

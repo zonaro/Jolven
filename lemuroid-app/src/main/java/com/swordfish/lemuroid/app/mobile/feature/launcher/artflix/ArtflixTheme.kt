@@ -148,7 +148,7 @@ object ArtflixTheme : LauncherTheme {
         val colors = state.palette.colorsFor(console)
         val size = block.games.size
 
-        val art = LauncherArt.bigArt(game.coverFrontUrl)
+        val art = LauncherArt.forGame(game)
         ArtflixFrame(
             colors = colors,
             art = art,

@@ -86,7 +86,8 @@ class JavaControlsTest {
     @Test
     fun simpleKeysAreSpacedLikeTheOtherConsoles() {
         // Mesma conta da PadKit para 4 botões (PS1, Nintendo): na borda do círculo, tamanho sin(π/4)/(1+sin(π/4)).
-        val size = kotlin.math.sin(Math.PI / 4).let { it / (1 + it) }.toFloat()
+        val sine = kotlin.math.sin(Math.PI / 4)
+        val size = (sine / (1 + sine)).toFloat()
         assertEquals(size, J2MEPad.SIMPLE_SIZE, 0.001f)
         J2MEPad.SIMPLE_KEYS.forEach { (_, position) -> assertEquals(1f, position.getDistance(), 0.001f) }
     }
@@ -107,7 +108,8 @@ class JavaControlsTest {
 
     @Test
     fun numpadHasTheTwelvePhoneKeysInsideTheCircle() {
-        assertEquals(12, J2MEPad.NUMPAD_KEYS.map { it.first }.toSet().size)
+        val uniqueKeys = J2MEPad.NUMPAD_KEYS.map { it.first }
+        assertEquals(12, uniqueKeys.distinct().size)
         assertEquals(listOf("#", "*", "5", "0"), J2MEPad.SIMPLE_KEYS.map { J2MEPad.label(it.first) })
         (J2MEPad.NUMPAD_KEYS + J2MEPad.SIMPLE_KEYS).forEach { (_, position) ->
             assertTrue(position.getDistance() <= 1f)

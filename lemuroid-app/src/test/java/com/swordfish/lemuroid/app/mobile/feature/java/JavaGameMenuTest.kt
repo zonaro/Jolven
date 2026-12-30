@@ -1,6 +1,5 @@
 package com.swordfish.lemuroid.app.mobile.feature.java
 
-import javax.microedition.shell.MicroActivity
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -8,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import javax.microedition.shell.MicroActivity
 
 /** Menu ☰ dos Jogos Java e o espaço do controle de toque (spec 0014, passo 6). */
 class JavaGameMenuTest {
@@ -55,7 +55,10 @@ class JavaGameMenuTest {
             JavaGameMenu.applySuggestion(
                 null,
                 canApply = true,
-                save = { calls += "salvar"; true },
+                save = {
+                    calls += "salvar"
+                    true
+                },
                 mark = { calls += "marcar" },
             )
         assertFalse(restart)
@@ -69,7 +72,10 @@ class JavaGameMenuTest {
             JavaGameMenu.applySuggestion(
                 intArrayOf(176, 208),
                 canApply = true,
-                save = { size -> calls += "salvar ${size[0]}x${size[1]}"; true },
+                save = { size ->
+                    calls += "salvar ${size[0]}x${size[1]}"
+                    true
+                },
                 mark = { calls += "marcar" },
             )
         assertTrue(restart)
@@ -84,7 +90,10 @@ class JavaGameMenuTest {
             JavaGameMenu.applySuggestion(
                 intArrayOf(176, 208),
                 canApply = false,
-                save = { calls += "salvar"; true },
+                save = {
+                    calls += "salvar"
+                    true
+                },
                 mark = { calls += "marcar" },
             )
         assertFalse(restart)
@@ -98,7 +107,10 @@ class JavaGameMenuTest {
             JavaGameMenu.applySuggestion(
                 intArrayOf(176, 208),
                 canApply = true,
-                save = { calls += "salvar"; false },
+                save = {
+                    calls += "salvar"
+                    false
+                },
                 mark = { calls += "marcar" },
             )
         assertFalse(restart)

@@ -68,7 +68,10 @@ class BrowserActivity : RetrogradeComponentActivity() {
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val callback = romCallback
         romCallback = null
-        if (uri != null) callback?.invoke(uri, androidx.documentfile.provider.DocumentFile.fromSingleUri(this, uri)?.name ?: "rom.bin")
+        if (uri != null) work {
+            val name = withContext(Dispatchers.IO) { androidx.documentfile.provider.DocumentFile.fromSingleUri(this@BrowserActivity, uri)?.name }
+            callback?.invoke(uri, name ?: "rom.bin")
+        }
     }
     private val files = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) {
         upload?.onReceiveValue(it.takeIf { list -> list.isNotEmpty() }?.toTypedArray())
@@ -201,6 +204,16 @@ class BrowserActivity : RetrogradeComponentActivity() {
         frame = FrameLayout(this)
         layout.addView(frame, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(layout)
+        lifecycleScope.launch(Dispatchers.IO) {
+            val cutoff = System.currentTimeMillis() - 86400000L
+            for (directory in listOf(cacheDir)) {
+                directory.listFiles()?.filter { f ->
+                    f.isFile && f.lastModified() < cutoff &&
+                        (f.name.startsWith("import-") || f.name.startsWith("web-image-") || f.name.startsWith(".fetch-")) &&
+                        (f.name.endsWith(".tmp") || f.name.endsWith(".part"))
+                }?.forEach { it.delete() }
+            }
+        }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = back()
         })
@@ -516,7 +529,8 @@ class BrowserActivity : RetrogradeComponentActivity() {
 
     private fun download(url: String, suggested: String) {
         if (!web(url)) return toast("É necessário um link de download HTTPS direto")
-        val name = safeName(suggested)
+        val original = Uri.parse(url).lastPathSegment.orEmpty()
+        val name = safeName(if (suggested == "$original.bin" && original.contains('.')) original else suggested)
         AlertDialog.Builder(this).setTitle("Baixar $name?").setMessage(Uri.parse(url).host)
             .setNegativeButton("Cancelar", null).setPositiveButton("Baixar") { _, _ ->
                 work {

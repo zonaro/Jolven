@@ -229,7 +229,7 @@ object Ps3Theme : LauncherTheme {
         colors: Ps3Colors,
     ) {
         Crossfade(targetState = game, animationSpec = tween(WALLPAPER_FADE_MILLIS), label = "ps3Game") { current ->
-            FallbackImage(LauncherArt.bigArt(current.coverFrontUrl), Modifier.fillMaxSize())
+            FallbackImage(LauncherArt.forGame(current), Modifier.fillMaxSize())
         }
         Veil(colors)
     }
