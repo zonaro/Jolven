@@ -18,3 +18,11 @@ runs:
     - if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       run: bash cartridge-libretrodroid/compilar.sh
+    - uses: actions/cache@v4
+      id: alpha
+      with:
+        path: ~/.m2/repository/com/zonaro/alphaengine
+        key: alpha-engine-${{ hashFiles('alpha-engine/**') }}
+    - if: steps.alpha.outputs.cache-hit != 'true'
+      shell: bash
+      run: bash alpha-engine/build.sh

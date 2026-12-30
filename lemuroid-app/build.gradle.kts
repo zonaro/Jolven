@@ -224,6 +224,7 @@ dependencies {
     implementation(deps.libs.composeSettings.memoryStorage)
 
     implementation(deps.libs.libretrodroid)
+    implementation("com.zonaro:alphaengine:1.0")
 
     kapt(deps.libs.dagger.android.processor)
     kapt(deps.libs.dagger.compiler)
