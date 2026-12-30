@@ -5,8 +5,19 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import okhttp3.HttpUrl.Companion.toHttpUrl
 
 class ExplorerTest {
+    @Test
+    fun davStaysInFolderAndOrigin() {
+        val root = "https://example.org/files/".toHttpUrl()
+        assertEquals("demo 1.gb", davChild(root, "demo%201.gb")?.pathSegments?.last())
+        for (path in listOf("../secret", "//other.example/files/game", "http://example.org/files/game",
+            "/files/a%2Fb", "/files/", "/files/sub/game", "/files/a?token=x")) {
+            assertNull(davChild(root, path))
+        }
+    }
+
     private fun readTarName(name: String, type: Byte): String? {
         val bytes = java.io.ByteArrayOutputStream()
         org.apache.commons.compress.archivers.tar.TarArchiveOutputStream(java.util.zip.GZIPOutputStream(bytes)).use { out ->
