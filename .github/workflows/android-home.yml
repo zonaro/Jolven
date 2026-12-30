@@ -21,6 +21,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - uses: ./.github/actions/libretrodroid
       - run: bash gradlew :lemuroid-app:assembleFreeDynamicDebug :lemuroid-app:testFreeDynamicDebugUnitTest --stacktrace
+      - name: Verify native engines and link core in APK
+        run: |
+          apk=$(find lemuroid-app/build/outputs/apk/freeDynamic/debug -name '*.apk' -print -quit)
+          unzip -tq "$apk"
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/files.txt"
+          for arch in arm64-v8a x86_64; do
+            for lib in libalphaengine.so liblibretrodroid.so libtgbdual_libretro_android.so; do
+              grep -Fx "lib/$arch/$lib" "$RUNNER_TEMP/files.txt"
+            done
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: lemuroid-home-debug
