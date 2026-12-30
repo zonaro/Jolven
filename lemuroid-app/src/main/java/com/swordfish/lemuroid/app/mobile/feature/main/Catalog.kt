@@ -131,6 +131,11 @@ internal fun fetchCover(context: Context, url: String): File {
     } else {
         request(url, limit = limit, redirects = 4)
     }
+    return normalizeImage(context, bytes)
+}
+
+internal fun normalizeImage(context: Context, bytes: ByteArray): File {
+    val limit = 12 * 1024 * 1024
     require(bytes.size <= limit)
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)

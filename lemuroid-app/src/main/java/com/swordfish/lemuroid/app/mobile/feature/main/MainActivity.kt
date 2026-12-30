@@ -288,6 +288,9 @@ class MainActivity :
                         enabled = !mainUIState.operationInProgress,
                     )
                 }
+                androidx.compose.material3.TextButton(onClick = {
+                    startActivity(Intent(this@MainActivity, BrowserActivity::class.java))
+                }) { androidx.compose.material3.Text("Web") }
                 LemuroidActionHelp(onClick = onHelpPressed)
             }
 

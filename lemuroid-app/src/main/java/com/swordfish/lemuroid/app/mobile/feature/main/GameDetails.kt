@@ -330,7 +330,17 @@ internal fun GameDetails(game: Game, library: LemuroidLibrary, close: () -> Unit
                         } else {
                             item {
                                 Text(game.systemId + " · " + game.fileName)
-                                AsyncImage(selected ?: game.coverFrontUrl, "Capa", Modifier.fillMaxWidth().height(230.dp))
+                                Box(Modifier.fillMaxWidth().height(230.dp)) {
+                                    val bg = context.getSharedPreferences("game-backgrounds", 0).getString(storeKey, null)
+                                    if (bg != null) AsyncImage(
+                                        java.io.File(context.filesDir, "game-backgrounds/" + bg),
+                                        "Plano de fundo",
+                                        Modifier.fillMaxSize(),
+                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                        alpha = 0.58f,
+                                    )
+                                    AsyncImage(selected ?: game.coverFrontUrl, "Capa", Modifier.fillMaxSize())
+                                }
                                 if (selected != null) TextButton(onClick = { selected = null }) { Text("Desfazer troca de capa") }
                                 Text(fields["developer"].orEmpty(), style = MaterialTheme.typography.titleMedium)
                                 Text(fields["description"].orEmpty().ifBlank { "Busque dados ou edite a descrição." })

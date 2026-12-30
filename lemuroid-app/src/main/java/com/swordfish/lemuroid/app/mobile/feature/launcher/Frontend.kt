@@ -159,6 +159,9 @@ fun Frontend(
         Row(Modifier.horizontalScroll(rememberScrollState())) {
             TextButton(onClick = androidGames) { Text("Android") }
             TextButton(onClick = apps) { Text("Apps") }
+            TextButton(onClick = {
+                context.startActivity(Intent(context, com.swordfish.lemuroid.app.mobile.feature.main.BrowserActivity::class.java))
+            }) { Text("Web") }
             if (game != null) TextButton(onClick = { details(game) }) { Text("Detalhes") }
             if (block != null) TextButton(onClick = {
                 target = "bg." + block.key
