@@ -23,6 +23,7 @@ jobs:
         distribution: 'temurin'
         cache: gradle
 
+    - uses: ./.github/actions/libretrodroid
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
     - name: Run ktlint tests
