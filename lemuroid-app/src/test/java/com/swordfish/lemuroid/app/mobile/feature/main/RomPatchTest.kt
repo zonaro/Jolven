@@ -14,7 +14,10 @@ class RomPatchTest {
         return ByteArray(4) { (sum ushr (8 * it)).toByte() }
     }
 
-    private fun patch(type: String, ops: ByteArray): ByteArray {
+    private fun patch(
+        type: String,
+        ops: ByteArray,
+    ): ByteArray {
         val body = type.toByteArray() + byteArrayOf(-125, -125) + ops + crc(input) + crc(output)
         return body + crc(body)
     }
@@ -51,13 +54,48 @@ class RomPatchTest {
 
     @Test
     fun xdeltaCompressedLiteral() {
-        val stream = byteArrayOf(
-            -3, 55, 122, 88, 90, 0, 0, 4, -26, -42, -76, 70,
-            2, 0, 33, 1, 22, 0, 0, 0, 116, 47, -27, -93,
-            -32, 0, 59, 0, 6, 93, 0, 16, -18, 78, 0, 0, 0,
-        )
-        val bytes = byteArrayOf(-42, -61, -60, 0, 1, 2, 0, 45, 60, 1, 38, 2, 0, 60) +
-            stream + byteArrayOf(1, 60)
+        val stream =
+            byteArrayOf(
+                -3,
+                55,
+                122,
+                88,
+                90,
+                0,
+                0,
+                4,
+                -26,
+                -42,
+                -76,
+                70,
+                2,
+                0,
+                33,
+                1,
+                22,
+                0,
+                0,
+                0,
+                116,
+                47,
+                -27,
+                -93,
+                -32,
+                0,
+                59,
+                0,
+                6,
+                93,
+                0,
+                16,
+                -18,
+                78,
+                0,
+                0,
+                0,
+            )
+        val header = byteArrayOf(-42, -61, -60, 0, 1, 2, 0, 45, 60, 1, 38, 2, 0, 60)
+        val bytes = header + stream + byteArrayOf(1, 60)
         assertArrayEquals(ByteArray(60) { 33 }, RomPatch.apply(input, bytes))
     }
 
