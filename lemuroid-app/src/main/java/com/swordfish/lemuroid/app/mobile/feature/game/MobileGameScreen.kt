@@ -217,6 +217,13 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                 }
             }
         }
+        if (viewModel.isLocalCable && touchControlsVisibleState.value) {
+            val player = viewModel.touchControls.touchPort.collectAsState()
+            androidx.compose.material3.FilledTonalButton(
+                modifier = Modifier.align(Alignment.TopEnd),
+                onClick = { viewModel.touchControls.nextPlayer() },
+            ) { Text("P" + (player.value + 1) + " ⇄") }
+        }
     }
 }
 

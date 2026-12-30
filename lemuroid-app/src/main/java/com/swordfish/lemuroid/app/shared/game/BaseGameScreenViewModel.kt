@@ -81,6 +81,7 @@ class BaseGameScreenViewModel(
             sideEffects,
             viewModelScope,
         )
+    internal val isLocalCable = systemCoreConfig.coreID.coreName == "tgbdual"
     internal val touchControls =
         GameViewModelTouchControls(
             settingsManager,

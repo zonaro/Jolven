@@ -13,6 +13,7 @@ plugins {
 }
 
 android {
+    ndkVersion = "26.1.10909125"
     kotlinOptions {
         jvmTarget = "17"
     }

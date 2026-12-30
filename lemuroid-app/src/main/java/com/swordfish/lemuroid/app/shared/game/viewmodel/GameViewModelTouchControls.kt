@@ -178,9 +178,21 @@ class GameViewModelTouchControls(
         showEditControls.value = show
     }
 
+    internal val touchPort = MutableStateFlow(0)
+    private val heldButtons = mutableSetOf<Int>()
+
+    internal fun nextPlayer() {
+        val port = touchPort.value
+        heldButtons.forEach { LibretroDroidSession.sendKeyEvent(KeyEvent.ACTION_UP, it, port) }
+        heldButtons.clear()
+        LibretroDroidSession.sendMotionEvent(LibretroDroidSession.MOTION_SOURCE_DPAD, 0f, 0f, port)
+        touchPort.value = 1 - port
+    }
+
     private fun handleVirtualInputButton(event: InputEvent.Button) {
         val action = if (event.pressed) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP
-        LibretroDroidSession.sendKeyEvent(action, event.id)
+        if (event.pressed) heldButtons.add(event.id) else heldButtons.remove(event.id)
+        LibretroDroidSession.sendKeyEvent(action, event.id, touchPort.value)
     }
 
     private fun handleVirtualInputDirection(
@@ -190,7 +202,7 @@ class GameViewModelTouchControls(
     ) {
         when (id) {
             ComposeTouchLayouts.MOTION_SOURCE_DPAD -> {
-                LibretroDroidSession.sendMotionEvent(LibretroDroidSession.MOTION_SOURCE_DPAD, xAxis, yAxis)
+                LibretroDroidSession.sendMotionEvent(LibretroDroidSession.MOTION_SOURCE_DPAD, xAxis, yAxis, touchPort.value)
             }
 
             ComposeTouchLayouts.MOTION_SOURCE_LEFT_STICK -> {

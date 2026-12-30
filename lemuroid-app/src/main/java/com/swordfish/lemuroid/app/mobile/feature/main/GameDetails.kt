@@ -428,7 +428,7 @@ internal fun GameDetails(game: Game, library: LemuroidLibrary, close: () -> Unit
                                             }.show()
                                     }) { Text("Núcleo • " + labels[index]) }
                                     if (core == "tgbdual") {
-                                        Text("Link Cable local · use dois controles. A dupla tem um save próprio, separado das partidas individuais.")
+                                        Text("Link Cable local · use dois controles ou alterne P1/P2 na tela. A dupla tem um save próprio, separado das partidas individuais.")
                                         Text("Jogador 2 · " + (partner ?: "Mesma ROM"))
                                         TextButton(enabled = !busy, onClick = { pickPartner.launch(arrayOf("*/*")) }) { Text("Escolher ROM GB/GBC") }
                                         if (partner != null) TextButton(enabled = !busy, onClick = { selectPartner(null) }) { Text("Usar a mesma ROM") }
