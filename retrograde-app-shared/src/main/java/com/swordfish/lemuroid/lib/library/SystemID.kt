@@ -30,4 +30,20 @@ enum class SystemID(
     WSC("wsc"),
     DOS("dos"),
     NINTENDO_3DS("3ds"),
+
+    // Cartridge (spec 0007)
+    TIC80("tic80"),
+    PICO8("pico8"),
+
+    // Cartridge (spec 0010).
+    SATURN("saturn"),
+
+    // Cartridge (spec 0012).
+    WII("wii"),
+
+    // Cartridge (spec 0013).
+    DREAMCAST("dc"),
+
+    // Cartridge (spec 0014): Jogos Java (J2ME), pelo motor do J2ME Loader, sem núcleo libretro.
+    J2ME("j2me"),
 }

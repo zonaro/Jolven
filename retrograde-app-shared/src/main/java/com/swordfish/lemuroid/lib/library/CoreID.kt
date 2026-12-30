@@ -8,6 +8,7 @@ import com.swordfish.lemuroid.lib.core.assetsmanager.PPSSPPAssetsManager
 import com.swordfish.lemuroid.lib.game.fileprocessor.ArmSX2GameFileProcessor
 import com.swordfish.lemuroid.lib.game.fileprocessor.GameFileProcessor
 import com.swordfish.lemuroid.lib.game.fileprocessor.NoGameFileProcessor
+import com.swordfish.lemuroid.lib.game.fileprocessor.YabaSanshiroGameFileProcessor
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 
 enum class CoreID(
@@ -130,12 +131,53 @@ enum class CoreID(
         "DosBox Pure",
         "libdosbox_pure_libretro_android.so",
     ),
+
+    // Cartridge: empacotado pelo módulo cartridge-cores (spec 0007).
+    TIC80(
+        "tic80",
+        "TIC-80",
+        "libtic80_libretro_android.so",
+    ),
+    FAKE08(
+        "fake08",
+        "FAKE-08",
+        "libfake08_libretro_android.so",
+    ),
+
+    // Cartridge (spec 0010): Sega Saturn, também pelo cartridge-cores.
+    YABASANSHIRO(
+        "yabasanshiro",
+        "YabaSanshiro",
+        "libyabasanshiro_libretro_android.so",
+    ),
+    YABAUSE(
+        "yabause",
+        "Yabause",
+        "libyabause_libretro_android.so",
+    ),
+
+    // Cartridge (spec 0013): Dreamcast, pelo cartridge-cores.
+    FLYCAST(
+        "flycast",
+        "Flycast",
+        "libflycast_libretro_android.so",
+    ),
+
+    // Cartridge (spec 0014): os Jogos Java não usam núcleo libretro; abrem na tela do J2ME Loader
+    // (JavaGameActivity). O "arquivo do núcleo" aponta para uma biblioteca do motor que já vai no APK,
+    // para a rotina de núcleos achá-la e nunca tentar baixar nada.
+    J2ME(
+        "j2me",
+        "J2ME Loader",
+        "libmicro3d.so",
+    ),
     ;
 
     companion object {
         fun getGameFileProcessor(coreID: CoreID): GameFileProcessor =
             when (coreID) {
                 ARMSX2 -> ArmSX2GameFileProcessor
+                YABASANSHIRO -> YabaSanshiroGameFileProcessor
                 else -> NoGameFileProcessor
             }
 

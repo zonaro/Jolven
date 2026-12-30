@@ -184,6 +184,21 @@
             android:authorities="${applicationId}.androidx-startup"
             tools:node="remove" />
 
+    <!-- Cartridge: Jogos Java (spec 0014); a tela de jogo é a MicroActivity do módulo cartridge-j2me. -->
+        <activity
+            android:name="com.swordfish.lemuroid.app.mobile.feature.java.JavaGameActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|layoutDirection|locale|mcc|navigation|smallestScreenSize|touchscreen|uiMode"
+            android:launchMode="singleTop"
+            android:process=":game"
+            android:theme="@style/LemuroidMaterialTheme.Game" />
+
+        <!-- Cartridge: reabre um Jogo Java ("Reiniciar" e troca de tamanho de tela), no processo do app. -->
+        <activity
+            android:name="com.swordfish.lemuroid.app.mobile.feature.java.JavaRestartActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|layoutDirection|locale|mcc|navigation|smallestScreenSize|touchscreen|uiMode"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
     </application>
 
 </manifest>

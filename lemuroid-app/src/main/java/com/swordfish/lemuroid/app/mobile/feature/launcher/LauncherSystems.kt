@@ -1,4 +1,3 @@
-// Adapted from soujoaomoraes/Cartridge (GPL-3.0), see CARTRIDGE.md
 package com.swordfish.lemuroid.app.mobile.feature.launcher
 
 import com.swordfish.lemuroid.lib.library.MetaSystemID
@@ -39,6 +38,12 @@ object LauncherSystems {
             MetaSystemID.WS to LauncherSystemInfo("Bandai", 1999, 0xFF16A085),
             MetaSystemID.DOS to LauncherSystemInfo("PC", 1981, 0xFF34495E),
             MetaSystemID.NINTENDO_3DS to LauncherSystemInfo("Nintendo", 2011, 0xFFB03A2E),
+            MetaSystemID.TIC80 to LauncherSystemInfo("Nesbox", 2017, 0xFF1A1C2C),
+            MetaSystemID.PICO8 to LauncherSystemInfo("Console de fantasia", 2015, 0xFF7E2553),
+            MetaSystemID.SATURN to LauncherSystemInfo("Sega", 1994, 0xFF3B3F5C),
+            MetaSystemID.WII to LauncherSystemInfo("Nintendo", 2006, 0xFF3A8FC4),
+            MetaSystemID.DC to LauncherSystemInfo("Sega", 1998, 0xFFE0702A),
+            MetaSystemID.J2ME to LauncherSystemInfo("Celulares", 2002, 0xFF1B5E8C),
         )
 
     fun info(id: MetaSystemID): LauncherSystemInfo? = table[id]

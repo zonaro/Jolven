@@ -18,7 +18,10 @@ android {
             .asFile,
     )
     defaultConfig {
-        versionCode = 257
+        if (!providers.gradleProperty("legacy32").isPresent) {
+            ndk { abiFilters += setOf("arm64-v8a", "x86_64") }
+        }
+        versionCode = 258
         versionName = "1.18.0" // Always remember to update Cores Tag!
         applicationId = "com.zonaro.lemuroid"
     }
@@ -143,6 +146,8 @@ dependencies {
     "baselineProfile"(project(":baselineprofile"))
     implementation(deps.libs.androidx.profileInstaller)
 
+    if (!providers.gradleProperty("legacy32").isPresent) implementation(project(":cartridge-cores"))
+    implementation(project(":cartridge-j2me"))
     "bundleImplementation"(project(":bundled-cores"))
 
     "freeImplementation"(project(":lemuroid-app-ext-free"))

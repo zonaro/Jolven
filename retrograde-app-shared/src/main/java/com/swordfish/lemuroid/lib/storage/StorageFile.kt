@@ -20,7 +20,7 @@
 package com.swordfish.lemuroid.lib.storage
 
 import android.net.Uri
-import com.swordfish.lemuroid.common.files.FileUtils
+import com.swordfish.lemuroid.common.files.CompoundExtensions
 import com.swordfish.lemuroid.lib.library.SystemID
 
 data class StorageFile(
@@ -31,10 +31,13 @@ data class StorageFile(
     val uri: Uri,
     val path: String? = null,
     val systemID: SystemID? = null,
+    // Cartridge (spec 0014): nome e capa lidos do próprio arquivo (Jogos Java, ver JarInfo).
+    val title: String? = null,
+    val coverUrl: String? = null,
 ) {
     val extension: String
-        get() = FileUtils.extractExtension(name)
+        get() = CompoundExtensions.extension(name) // Cartridge: .p8.png (spec 0007)
 
     val extensionlessName: String
-        get() = FileUtils.discardExtension(name)
+        get() = CompoundExtensions.discard(name)
 }

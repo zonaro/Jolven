@@ -22,6 +22,7 @@ package com.swordfish.lemuroid.lib.library
 import android.net.Uri
 import com.swordfish.lemuroid.common.coroutines.batchWithSizeAndTime
 import com.swordfish.lemuroid.lib.bios.BiosManager
+import com.swordfish.lemuroid.lib.bios.CartridgeBios
 import com.swordfish.lemuroid.lib.library.covers.CustomCoverManager
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.lib.library.db.entity.DataFile
@@ -139,7 +140,7 @@ class LemuroidLibrary(
         storageFile: GroupedStorageFiles,
         game: Game?,
     ): ScanEntry =
-        if (game != null) {
+        if (game != null && !CartridgeBios.isBiosFile(storageFile.primaryFile.name, storageFile.primaryFile.path)) {
             ScanEntry.GameFile(storageFile, game)
         } else {
             ScanEntry.File(storageFile)
