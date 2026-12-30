@@ -212,3 +212,12 @@ fun Frontend(
         }
     }
 }
+
+// Adapted from Cartridge ConsoleFont.kt for the wider system sans-serif font.
+internal fun consoleNameSize(
+    title: String,
+    width: Float,
+    max: Float,
+): Float = (maxOf(width, 0f) / (maxOf(title.length, 1) * 0.56f)).coerceIn(MIN_CONSOLE_NAME_SIZE.coerceAtMost(max), max)
+
+private const val MIN_CONSOLE_NAME_SIZE = 18f
