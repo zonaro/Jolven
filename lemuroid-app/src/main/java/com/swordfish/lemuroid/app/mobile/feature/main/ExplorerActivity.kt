@@ -57,6 +57,56 @@ class ExplorerActivity : ImportActivity() {
     private var moving by mutableStateOf(false)
     private var busy by mutableStateOf(false)
     private var operation: Job? = null
+    private var unrestricted by mutableStateOf(false)
+    private var awaitingStorage = false
+    private val legacyRequest = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        refreshAccess()
+        if (!unrestricted) StorageAccess.settings(this)
+    }
+
+    private fun refreshAccess() {
+        unrestricted = StorageAccess.enabled(this)
+        if (!unrestricted) {
+            for (panel in panes) {
+                if (panel.here?.uri?.scheme == "file") {
+                    panel.listing?.cancel()
+                    panel.stack.clear()
+                    panel.entries = emptyList()
+                    panel.loading = false
+                }
+            }
+            selection.removeAll { it.uri.scheme == "file" }
+            clipboard = clipboard.filter { it.uri.scheme != "file" }
+        } else if (awaitingStorage) {
+            awaitingStorage = false
+            browseDevice()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshAccess()
+    }
+
+    private fun browseDevice() {
+        if (!StorageAccess.enabled(this)) {
+            confirm("Acesso a todos os arquivos", "Permitir ao explorador ler, copiar, editar e excluir arquivos do armazenamento compartilhado? Você também pode usar apenas pastas escolhidas.") {
+                awaitingStorage = true
+                if (android.os.Build.VERSION.SDK_INT >= 30) StorageAccess.settings(this)
+                else legacyRequest.launch(StorageAccess.legacy)
+            }
+            return
+        }
+        val volumes = StorageAccess.volumes(this)
+        val panel = pane
+        fun open(file: File) {
+            panel.stack.clear()
+            enter(panel, fs.entry(DocumentFile.fromFile(file)))
+        }
+        if (volumes.size == 1) open(volumes.first())
+        else choose("Armazenamento", volumes.map { it.path }) { open(volumes[it]) }
+    }
+
     private var showHidden by mutableStateOf(false)
 
     private val openTree = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -109,6 +159,19 @@ class ExplorerActivity : ImportActivity() {
             val trail = withContext(Dispatchers.IO) {
                 val parts = saved.split('\n')
                 val uri = Uri.parse(parts.first())
+                if (uri.scheme == "file") {
+                    val root = StorageAccess.volumes(this@ExplorerActivity).firstOrNull { Uri.fromFile(it) == uri }
+                        ?: return@withContext emptyList<ExplorerEntry>()
+                    val entries = mutableListOf(fs.entry(DocumentFile.fromFile(root)))
+                    var previous = root
+                    for (part in parts.drop(1)) {
+                        val next = File(requireNotNull(Uri.parse(part).path)).canonicalFile
+                        if (next.parentFile != previous || !next.isDirectory || !next.canRead()) break
+                        entries += fs.entry(DocumentFile.fromFile(next))
+                        previous = next
+                    }
+                    return@withContext entries
+                }
                 val tree = DocumentsContract.buildTreeDocumentUri(requireNotNull(uri.authority), DocumentsContract.getTreeDocumentId(uri))
                 var doc = requireNotNull(DocumentFile.fromTreeUri(this@ExplorerActivity, tree))
                 require(doc.canRead()) { "Autorize a pasta novamente" }
@@ -119,6 +182,7 @@ class ExplorerActivity : ImportActivity() {
                 }
                 result
             }
+            if (trail.isEmpty()) return@work
             panel.stack.clear()
             panel.stack.addAll(trail)
             reload(panel)
@@ -309,11 +373,13 @@ class ExplorerActivity : ImportActivity() {
     }
 
     private fun share(items: List<ExplorerEntry>) {
+        val uris = runCatching { items.map { StorageAccess.sharedUri(this, it.uri) } }
+            .getOrElse { return toast("Não foi possível compartilhar esses arquivos") }
         val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
             type = "*/*"
-            putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(items.map { it.uri }))
-            clipData = ClipData.newUri(contentResolver, items.first().name, items.first().uri).apply {
-                items.drop(1).forEach { addItem(ClipData.Item(it.uri)) }
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
+            clipData = ClipData.newUri(contentResolver, items.first().name, uris.first()).apply {
+                uris.drop(1).forEach { addItem(ClipData.Item(it)) }
             }
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
@@ -331,7 +397,9 @@ class ExplorerActivity : ImportActivity() {
         choose(item.name, actions) { index ->
             when (actions[index]) {
                 "Abrir" -> if (item.folder) enter(pane, item) else {
-                    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(item.uri, item.mime)
+                    val shared = runCatching { StorageAccess.sharedUri(this, item.uri) }
+                        .getOrElse { return@choose toast("Arquivo indisponível") }
+                    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(shared, item.mime)
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     runCatching { startActivity(Intent.createChooser(intent, "Abrir com")) }.onFailure { toast("Sem aplicativo compatível") }
                 }
@@ -473,6 +541,7 @@ class ExplorerActivity : ImportActivity() {
         Column(Modifier.safeDrawingPadding().imePadding().padding(horizontal = 8.dp)) {
             Row(Modifier.horizontalScroll(rememberScrollState())) {
                 Action("‹ Voltar") { back() }
+                Action(if (unrestricted) "Dispositivo" else "Acesso total") { browseDevice() }
                 Action("Locais") { locations() }
                 Action("Pasta +") { openTree.launch(null) }
                 Action("Drive") { cloud() }
@@ -534,6 +603,7 @@ class ExplorerActivity : ImportActivity() {
             }
         }
         if (panel.here == null) {
+            Action(if (unrestricted) "Abrir armazenamento" else "Permitir acesso a todos os arquivos") { focus(); browseDevice() }
             Text("Escolha uma pasta local, cartão SD ou dispositivo USB.")
             Action("Escolher pasta") { focus(); openTree.launch(null) }
             Action("Locais e favoritos") { focus(); locations() }
@@ -567,7 +637,7 @@ class ExplorerActivity : ImportActivity() {
                             focus()
                             when {
                                 selection.isNotEmpty() -> toggle(item)
-                                item.folder -> enter(panel, item)
+                                item.folder -> { if (item.doc.canRead()) enter(panel, item) else toast("Pasta protegida pelo Android") }
                                 else -> fileMenu(item)
                             }
                         },

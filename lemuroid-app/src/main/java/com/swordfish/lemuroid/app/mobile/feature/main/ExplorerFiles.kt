@@ -48,6 +48,13 @@ internal class ExplorerFiles(private val resolver: ContentResolver) {
     fun create(parent: DocumentFile, name: String, folder: Boolean, mime: String = "application/octet-stream"): DocumentFile {
         require(validLeaf(name)) { "Nome inválido" }
         check(parent.findFile(name) == null) { "Já existe $name" }
+        if (parent.uri.scheme == "file") {
+            val root = File(requireNotNull(parent.uri.path)).canonicalFile
+            val child = File(root, name)
+            check(child.canonicalFile.parentFile == root)
+            check(if (folder) child.mkdir() else child.createNewFile()) { "Não foi possível criar $name" }
+            return DocumentFile.fromFile(child)
+        }
         return requireNotNull(if (folder) parent.createDirectory(name) else parent.createFile(mime, name)) {
             "Não foi possível criar $name. Verifique a permissão de escrita."
         }
@@ -92,6 +99,11 @@ internal class ExplorerFiles(private val resolver: ContentResolver) {
         val names = destination.listFiles().mapNotNull { it.name?.lowercase() }.toMutableSet()
         for (root in items) {
             val entries = walk(listOf(root))
+            if (root.folder && root.uri.scheme == "file" && destination.uri.scheme == "file") {
+                val source = File(requireNotNull(root.uri.path)).canonicalFile
+                val target = File(requireNotNull(destination.uri.path)).canonicalFile
+                require(target != source && !target.path.startsWith(source.path + "/")) { "Destino dentro da origem" }
+            }
             require(entries.none { it.second.uri == destination.uri }) { "Destino dentro da origem" }
             val dirs = mutableMapOf<String, DocumentFile>()
             for ((path, source) in entries) {

@@ -84,6 +84,7 @@ private fun SettingsScreenContent(
     LemuroidSettingsPage(modifier = modifier) {
         LemuroidSettingsGroup {
             com.swordfish.lemuroid.app.mobile.feature.launcher.FrontendSelector()
+            com.swordfish.lemuroid.app.mobile.feature.main.FileAccessSettings()
         }
         LemuroidSettingsGroup {
             LemuroidSettingsMenuLink(
