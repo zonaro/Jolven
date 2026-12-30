@@ -1,5 +1,8 @@
 package com.swordfish.lemuroid.app.shared.game
 
+import androidx.activity.compose.setContent
+import com.swordfish.touchinput.radial.layouts.shared.ComposeTouchLayouts
+import gg.padkit.inputevents.InputEvent
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.WindowManager
@@ -102,7 +105,10 @@ internal class AlphaPlay(
                     ready = true
                     if (achievements) connect(path)
                 }
-                host.setContentView(player.surfaceView)
+                val controls = core.controllerConfigs[0]?.firstOrNull()
+                if (controls != null && host.packageManager.hasSystemFeature("android.hardware.touchscreen")) {
+                    host.setContent { com.swordfish.lemuroid.app.mobile.feature.game.AlphaControls(controls, player, ::touch) }
+                } else host.setContentView(player.surfaceView)
                 host.lifecycle.addObserver(player)
                 host.lifecycle.addObserver(object : DefaultLifecycleObserver {
                     override fun onPause(owner: LifecycleOwner) {
@@ -143,6 +149,27 @@ internal class AlphaPlay(
         val mapped = bindings(device)
         val target = mapped[InputKey(code)]?.keyCode ?: if (RetroKey(code) in mapped.values) return else code
         view?.sendKeyEvent(action, target, ports(device) ?: 0)
+    }
+
+    private fun touch(events: List<InputEvent>) {
+        fun direction(id: Int, x: Float, y: Float) {
+            when (id) {
+                ComposeTouchLayouts.MOTION_SOURCE_DPAD -> view?.sendMotionEvent(0, x, y)
+                ComposeTouchLayouts.MOTION_SOURCE_LEFT_STICK -> view?.sendMotionEvent(1, x, y)
+                ComposeTouchLayouts.MOTION_SOURCE_RIGHT_STICK -> view?.sendMotionEvent(2, x, y)
+                ComposeTouchLayouts.MOTION_SOURCE_DPAD_AND_LEFT_STICK -> {
+                    view?.sendMotionEvent(0, x, y)
+                    view?.sendMotionEvent(1, x, y)
+                }
+            }
+        }
+        events.forEach { event ->
+            when (event) {
+                is InputEvent.Button -> view?.sendKeyEvent(if (event.pressed) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, event.id)
+                is InputEvent.DiscreteDirection -> direction(event.id, event.direction.x, -event.direction.y)
+                is InputEvent.ContinuousDirection -> direction(event.id, event.direction.x, -event.direction.y)
+            }
+        }
     }
 
     fun key(event: KeyEvent): Boolean {

@@ -38,6 +38,7 @@ internal fun ProviderSettings(close: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val vault = remember { CatalogKeys(context) }
+    var password by remember { mutableStateOf("") }
     var fields by remember { mutableStateOf(keyNames.map { "" }) }
     var message by remember { mutableStateOf("") }
     var ready by remember { mutableStateOf(false) }
@@ -59,6 +60,23 @@ internal fun ProviderSettings(close: () -> Unit) {
                         visualTransformation = PasswordVisualTransformation(),
                     )
                 }
+                Text("O login em partida usa um token próprio. A senha é enviada diretamente ao RetroAchievements e não é salva.")
+                OutlinedTextField(password, { password = it }, singleLine = true,
+                    enabled = ready, label = { Text("Senha do RetroAchievements") },
+                    visualTransformation = PasswordVisualTransformation())
+                TextButton(enabled = ready && fields.getOrNull(4).orEmpty().isNotBlank() && password.isNotEmpty(), onClick = {
+                    val secret = password
+                    password = ""
+                    ready = false
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) { runCatching { loginAwards(fields[4], secret) } }
+                        result.onSuccess { token ->
+                            fields = fields.toMutableList().also { it[6] = token }
+                            message = "Login confirmado. Toque em Salvar para guardar o token."
+                        }.onFailure { message = "Falha de login. Verifique o usuário e a senha." }
+                        ready = true
+                    }
+                }) { Text("Obter token de login") }
                 Text("SteamDB abre no navegador e dispensa chave. SteamGridDB fornece capas pela API.")
                 if (message.isNotBlank()) Text(message)
             }
@@ -412,7 +430,7 @@ internal fun GameDetails(game: Game, library: LemuroidLibrary, close: () -> Unit
                                         engines.edit().putBoolean("awards:$storeKey", awards).apply()
                                     }, label = { Text("RetroAchievements em partida · Alpha") })
                                 }
-                                if (vk || awards) Text("Motor Alpha · use controle físico. Salva a memória do cartucho, sem estados rápidos, netplay ou Link Cable. Desative as duas opções para voltar ao motor padrão.")
+                                if (vk || awards) Text("Motor Alpha · toque ou controle físico. Salva a memória do cartucho, sem estados rápidos, netplay ou Link Cable. Desative as duas opções para voltar ao motor padrão.")
                                 val cores = com.swordfish.lemuroid.lib.library.GameSystem.findById(game.systemId).systemCoreConfigs
                                 if (cores.size > 1) {
                                     val corePrefs = remember { context.getSharedPreferences("core-per-game", 0) }

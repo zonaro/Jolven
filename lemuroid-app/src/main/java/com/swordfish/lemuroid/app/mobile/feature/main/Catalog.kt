@@ -284,3 +284,13 @@ internal class AwardClient(private val context: Context) {
         return AwardList(data.getString("Title"), awards)
     }
 }
+
+internal fun loginAwards(user: String, password: String): String {
+    require(user.isNotBlank() && password.isNotEmpty())
+    val response = request(
+        "https://retroachievements.org/dorequest.php",
+        body = "r=login2&u=" + Uri.encode(user) + "&p=" + Uri.encode(password),
+        form = true,
+    )
+    return JSONObject(String(response)).getString("Token").also { require(it.isNotBlank()) }
+}
