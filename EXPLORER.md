@@ -9,3 +9,7 @@ Cópia recursiva e comparação SHA-256. Mover só aceita arquivos e confere os 
 ZIP cria e extrai pastas novas. Até 10.000 entradas, 512 MiB por item, 2 GiB no total. O importador do navegador atende a outros formatos de ROMs e patches. O editor UTF-8 salva cópias de até 512 KiB de entrada. O visualizador hexadecimal mostra até 1 KiB.
 
 Base funcional e código de renomeação e proteção de arquivos adaptados de [SysAdminDoc/FileExplorer](https://github.com/SysAdminDoc/FileExplorer/tree/36b441a93afcdf33c9a3b25b50007eba152a3479), MIT, licença em assets/licenses/FileExplorer.txt.
+
+### Rede local
+
+Em Arquivos → SMB, informe um servidor de confiança e uma pasta no formato compartilhamento/subpasta. O cliente do PlayRetro usa SMB2/3 e armazena a senha criptografada com o Android Keystore. A opção Explorar NAS permite navegar, exportar uma cópia ou importar ROMs e patches. Adicionar à biblioteca ativa a leitura no indexador junto com os arquivos locais. Núcleos compatíveis podem abrir arquivos virtuais no Android 8 ou superior. Os outros usam cache local. Mantenha o NAS disponível durante a indexação. Desativar a origem não remove arquivos remotos.

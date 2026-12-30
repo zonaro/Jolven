@@ -545,6 +545,7 @@ class ExplorerActivity : ImportActivity() {
                 Action("Locais") { locations() }
                 Action("Pasta +") { openTree.launch(null) }
                 Action("Drive") { cloud() }
+                Action("SMB") { networkMenu() }
                 Action(if (split) "Uma aba" else "Dois painéis") {
                     split = !split
                     prefs.edit().putBoolean("split", split).apply()

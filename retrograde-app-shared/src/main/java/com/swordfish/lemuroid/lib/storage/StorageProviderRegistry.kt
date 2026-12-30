@@ -26,15 +26,18 @@ import com.swordfish.lemuroid.lib.library.db.entity.Game
 
 class StorageProviderRegistry(
     context: Context,
-    val providers: Set<StorageProvider>,
+    providers: Set<StorageProvider>,
 ) {
+    val providers: Set<StorageProvider> =
+        providers + com.swordfish.lemuroid.lib.storage.smb.SmbStorageProvider(context.applicationContext)
+
     companion object {
         const val PREF_NAME = "storage_providers"
     }
 
     private val providersByScheme =
         mapOf(
-            *providers
+            *this.providers
                 .map { provider ->
                     provider.uriSchemes.map { scheme -> scheme to provider }
                 }.flatten()

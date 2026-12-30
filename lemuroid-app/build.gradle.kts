@@ -90,6 +90,7 @@ android {
             useLegacyPackaging = true
         }
         resources {
+            excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/LICENSE.md", "META-INF/NOTICE.md")
             excludes += setOf("META-INF/DEPENDENCIES", "META-INF/library_release.kotlin_module")
         }
     }

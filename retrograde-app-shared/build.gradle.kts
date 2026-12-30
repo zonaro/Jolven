@@ -12,6 +12,7 @@ android {
 }
 
 dependencies {
+    api("com.hierynomus:smbj:0.13.0")
     implementation(project(":retrograde-util"))
     implementation(project(":lemuroid-touchinput"))
 
