@@ -20,6 +20,8 @@ import com.swordfish.touchinput.radial.layouts.GBLeft
 import com.swordfish.touchinput.radial.layouts.GBRight
 import com.swordfish.touchinput.radial.layouts.GGLeft
 import com.swordfish.touchinput.radial.layouts.GGRight
+import com.swordfish.touchinput.radial.layouts.DreamcastLeft
+import com.swordfish.touchinput.radial.layouts.DreamcastRight
 import com.swordfish.touchinput.radial.layouts.GameCubeLeft
 import com.swordfish.touchinput.radial.layouts.GameCubeRight
 import com.swordfish.touchinput.radial.layouts.Genesis3Left
@@ -50,10 +52,19 @@ import com.swordfish.touchinput.radial.layouts.SMSLeft
 import com.swordfish.touchinput.radial.layouts.SMSRight
 import com.swordfish.touchinput.radial.layouts.SNESLeft
 import com.swordfish.touchinput.radial.layouts.SNESRight
+import com.swordfish.touchinput.radial.layouts.SaturnKeys
+import com.swordfish.touchinput.radial.layouts.SaturnLeft
+import com.swordfish.touchinput.radial.layouts.SaturnRight
 import com.swordfish.touchinput.radial.layouts.WSLandscapeLeft
 import com.swordfish.touchinput.radial.layouts.WSLandscapeRight
 import com.swordfish.touchinput.radial.layouts.WSPortraitLeft
 import com.swordfish.touchinput.radial.layouts.WSPortraitRight
+import com.swordfish.touchinput.radial.layouts.WiiClassicLeft
+import com.swordfish.touchinput.radial.layouts.WiiClassicRight
+import com.swordfish.touchinput.radial.layouts.WiiNunchukLeft
+import com.swordfish.touchinput.radial.layouts.WiiNunchukRight
+import com.swordfish.touchinput.radial.layouts.WiiSidewaysLeft
+import com.swordfish.touchinput.radial.layouts.WiiSidewaysRight
 import gg.padkit.PadKitScope
 
 enum class TouchControllerID {
@@ -83,6 +94,16 @@ enum class TouchControllerID {
     WS_LANDSCAPE,
     WS_PORTRAIT,
     NINTENDO_3DS,
+
+    // Cartridge (spec 0010): Saturn; o YabaSanshiro troca C e Z.
+    SATURN,
+    SATURN_YABASANSHIRO,
+    WII_NUNCHUK,
+    WII_SIDEWAYS,
+    WII_CLASSIC,
+
+    // Cartridge (spec 0013).
+    DREAMCAST,
     ;
 
     class Config(
@@ -243,6 +264,11 @@ enum class TouchControllerID {
                         { modifier, settings -> WSPortraitRight(modifier, settings) },
                     )
 
+                DREAMCAST ->
+                    Config(
+                        { modifier, settings -> DreamcastLeft(modifier, settings) },
+                        { modifier, settings -> DreamcastRight(modifier, settings) },
+                    )
                 GCN ->
                     Config(
                         { modifier, settings -> GameCubeLeft(modifier, settings) },
@@ -252,6 +278,31 @@ enum class TouchControllerID {
                     Config(
                         { modifier, settings -> Nintendo3DSLeft(modifier, settings) },
                         { modifier, settings -> Nintendo3DSRight(modifier, settings) },
+                    )
+                SATURN ->
+                    Config(
+                        { modifier, settings -> SaturnLeft(modifier, settings, SaturnKeys.STANDARD) },
+                        { modifier, settings -> SaturnRight(modifier, settings, SaturnKeys.STANDARD) },
+                    )
+                SATURN_YABASANSHIRO ->
+                    Config(
+                        { modifier, settings -> SaturnLeft(modifier, settings, SaturnKeys.YABASANSHIRO) },
+                        { modifier, settings -> SaturnRight(modifier, settings, SaturnKeys.YABASANSHIRO) },
+                    )
+                WII_NUNCHUK ->
+                    Config(
+                        { modifier, settings -> WiiNunchukLeft(modifier, settings) },
+                        { modifier, settings -> WiiNunchukRight(modifier, settings) },
+                    )
+                WII_SIDEWAYS ->
+                    Config(
+                        { modifier, settings -> WiiSidewaysLeft(modifier, settings) },
+                        { modifier, settings -> WiiSidewaysRight(modifier, settings) },
+                    )
+                WII_CLASSIC ->
+                    Config(
+                        { modifier, settings -> WiiClassicLeft(modifier, settings) },
+                        { modifier, settings -> WiiClassicRight(modifier, settings) },
                     )
             }
     }

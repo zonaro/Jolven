@@ -23,7 +23,13 @@ jobs:
         distribution: 'temurin'
         cache: gradle
 
+    - uses: ./.github/actions/libretrodroid
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
+    - name: Compile the Google Drive integration
+      run: ./gradlew --max-workers=2 :lemuroid-app-ext-play:compileDebugKotlin
+    - name: Assemble all debug variants
+      run: ./gradlew --no-parallel --max-workers=2 -Dorg.gradle.jvmargs="-Xmx5g -Dfile.encoding=UTF-8" assembleDebug
     - name: Run ktlint tests
-      run: ./gradlew assembleDebug ktlintCheck
+      if: ${{ !cancelled() }}
+      run: ./gradlew --max-workers=2 ktlintCheck

@@ -47,6 +47,10 @@ private fun SaveSyncSettingsScreenContent(
 ) {
     val context = LocalContext.current
 
+    val configure = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+    ) { viewModel.refresh() }
+
     val saveSyncState =
         viewModel.uiState
             .collectAsState()
@@ -57,6 +61,7 @@ private fun SaveSyncSettingsScreenContent(
             .collectAsState(true)
             .value
 
+    androidx.compose.runtime.LaunchedEffect(isSyncInProgress) { viewModel.refresh() }
     LemuroidSettingsPage(modifier = modifier.fillMaxSize()) {
         LemuroidSettingsGroup {
             LemuroidSettingsMenuLink(
@@ -71,7 +76,7 @@ private fun SaveSyncSettingsScreenContent(
                 },
                 subtitle = { Text(text = saveSyncState.configInfo) },
                 enabled = !isSyncInProgress,
-                onClick = { context.startActivity(Intent(context, saveSyncState.settingsActivity)) },
+                onClick = { saveSyncState.settingsActivity?.let { configure.launch(Intent(context, it)) } },
             )
             LemuroidSettingsSwitch(
                 state = booleanPreferenceState(R.string.pref_key_save_sync_enable, default = false),

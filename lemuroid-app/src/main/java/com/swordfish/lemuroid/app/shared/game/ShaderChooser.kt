@@ -67,6 +67,12 @@ object ShaderChooser {
             SystemID.WS -> ShaderConfig.LCD
             SystemID.WSC -> ShaderConfig.LCD
             SystemID.NINTENDO_3DS -> ShaderConfig.LCD
+            SystemID.TIC80 -> ShaderConfig.Sharp
+            SystemID.PICO8 -> ShaderConfig.Sharp
+            SystemID.SATURN -> ShaderConfig.CRT
+            SystemID.WII -> ShaderConfig.CRT
+            SystemID.DREAMCAST -> ShaderConfig.CRT
+            SystemID.J2ME -> ShaderConfig.Sharp // Cartridge (spec 0014)
         }
 
     private fun getHDShaderForSystem(
@@ -290,5 +296,11 @@ object ShaderChooser {
             SystemID.WS -> upscale16BitsMobile
             SystemID.WSC -> upscale16BitsMobile
             SystemID.NINTENDO_3DS -> modern
+            SystemID.TIC80 -> upscale8Bits
+            SystemID.PICO8 -> upscale8Bits
+            SystemID.SATURN -> upscale32Bits
+            SystemID.WII -> modern
+            SystemID.DREAMCAST -> modern
+            SystemID.J2ME -> upscale8Bits // Cartridge (spec 0014)
         }
 }

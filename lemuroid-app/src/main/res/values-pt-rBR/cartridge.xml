@@ -1,0 +1,29 @@
+<resources>
+<plurals name="launcher_games_count">
+        <item quantity="one">%d jogo</item>
+        <item quantity="other">%d jogos</item>
+    </plurals>
+<plurals name="launcher_favorites_count">
+        <item quantity="one">%d favorito</item>
+        <item quantity="other">%d favoritos</item>
+    </plurals>
+<string name="launcher_favorites">Favoritos</string>
+<string name="launcher_favorites_subtitle">De todos os consoles</string>
+<string name="launcher_key_open">ABRIR</string>
+<string name="launcher_key_play">JOGAR</string>
+<string name="launcher_key_surprise">SURPRESA</string>
+<string name="launcher_key_favorite">FAVORITO</string>
+<string name="launcher_key_settings">AJUSTES</string>
+<string name="launcher_key_search">PESQUISAR</string>
+<string name="launcher_key_back">VOLTAR</string>
+<string name="launcher_key_favorited">FAVORITADO</string>
+<string name="launcher_ps5_games_hint">%1$s · ▼ para escolher</string>
+<string name="launcher_ps5_game_position">Jogo %1$d de %2$d</string>
+<string name="launcher_ps5_play">Jogar</string>
+<string name="launcher_ps5_favorite">Favoritar</string>
+<string name="launcher_ps5_favorited">Favorito</string>
+<string name="launcher_empty_title">Nenhum jogo ainda</string>
+<string name="launcher_empty_action">Escolher pasta de jogos</string>
+<string name="launcher_empty_searching">Procurando jogos…</string>
+<string name="cartridge_empty_settings">Configurações</string>
+</resources>

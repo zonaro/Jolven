@@ -12,5 +12,5 @@ import com.swordfish.libretrodroid.session.SessionState
 @Composable
 fun TVGameScreen(viewModel: BaseGameScreenViewModel) {
     val state by viewModel.state.collectAsState()
-    GameSurface(Modifier.fillMaxSize(), state.session, viewModel.hasTouchScreen)
+    GameSurface(Modifier.fillMaxSize(), state.session, viewModel.hasTouchScreen, state.video)
 }

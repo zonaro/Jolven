@@ -57,4 +57,6 @@
         <item>@string/shader_filter_names_lcd</item>
     </string-array>
 
+    <string name="pref_key_performance_mode" translatable="false">performance_mode</string>
+    <string name="pref_key_rumble_destination" translatable="false">rumble_destination</string>
 </resources>

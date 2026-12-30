@@ -11,11 +11,21 @@ plugins {
 }
 
 android {
-    sourceSets.maybeCreate("freeDynamic").assets.srcDir(layout.buildDirectory.dir("generated/core-hashes").get().asFile)
+    sourceSets.maybeCreate("freeDynamic").assets.srcDir(
+        layout.buildDirectory
+            .dir("generated/core-hashes")
+            .get()
+            .asFile,
+    )
     defaultConfig {
-        versionCode = 257
+        if (!providers.gradleProperty("legacy32").isPresent) {
+            ndk { abiFilters += setOf("arm64-v8a", "x86_64") }
+        } else {
+            ndk { abiFilters += setOf("armeabi-v7a", "x86") }
+        }
+        versionCode = 258
         versionName = "1.18.0" // Always remember to update Cores Tag!
-        applicationId = "com.swordfish.lemuroid"
+        applicationId = "com.zonaro.lemuroid"
     }
     flavorDimensions += listOf("opensource", "cores")
 
@@ -80,6 +90,7 @@ android {
             useLegacyPackaging = true
         }
         resources {
+            excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/LICENSE.md", "META-INF/NOTICE.md")
             excludes += setOf("META-INF/DEPENDENCIES", "META-INF/library_release.kotlin_module")
         }
     }
@@ -102,12 +113,12 @@ android {
             isMinifyEnabled = true
             signingConfig = signingConfigs["release"]
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            resValue("string", "lemuroid_name", "Lemuroid")
+            resValue("string", "lemuroid_name", "Lemuroid Home")
         }
         getByName("debug") {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-DEBUG"
-            resValue("string", "lemuroid_name", "LemuroiDebug")
+            resValue("string", "lemuroid_name", "Lemuroid Home Debug")
         }
     }
 
@@ -128,6 +139,8 @@ android {
 }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
+
     implementation(project(":retrograde-util"))
     implementation(project(":retrograde-app-shared"))
     implementation(project(":lemuroid-metadata-libretro-db"))
@@ -136,6 +149,8 @@ dependencies {
     "baselineProfile"(project(":baselineprofile"))
     implementation(deps.libs.androidx.profileInstaller)
 
+    if (!providers.gradleProperty("legacy32").isPresent) implementation(project(":cartridge-cores"))
+    implementation(project(":cartridge-j2me"))
     "bundleImplementation"(project(":bundled-cores"))
 
     "freeImplementation"(project(":lemuroid-app-ext-free"))
@@ -180,6 +195,9 @@ dependencies {
     implementation(deps.libs.flowPreferences)
     implementation(deps.libs.guava)
     implementation(deps.libs.androidx.documentfile)
+    implementation("org.apache.commons:commons-compress:1.28.0")
+    implementation("org.tukaani:xz:1.10")
+    implementation("androidx.webkit:webkit:1.14.0")
     implementation(deps.libs.androidx.leanback.tvProvider)
     implementation(deps.libs.harmony)
     implementation(deps.libs.startup)
@@ -237,9 +255,10 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
 
 val generateCoreHashes by tasks.registering {
     description = "Generates SHA-256 hashes for cores downloaded by the freeDynamic variant."
-    val cores = fileTree("$rootDir/lemuroid-cores") {
-        include("lemuroid_core_*/src/main/jniLibs/*/*.so")
-    }
+    val cores =
+        fileTree("$rootDir/lemuroid-cores") {
+            include("lemuroid_core_*/src/main/jniLibs/*/*.so")
+        }
     inputs.files(cores)
     outputs.dir(layout.buildDirectory.dir("generated/core-hashes"))
     doLast {

@@ -37,6 +37,8 @@
     <string name="settings_title_hd_quality">HD mode quality</string>
     <string name="settings_title_maximum_cache_usage">Cache size limit</string>
 
+    <string name="settings_title_performance_mode">Performance mode</string>
+    <string name="settings_description_performance_mode">Limit game output to 720p and turn off HD, display effects and immersive backgrounds. Applies next time you start a game.</string>
     <string name="settings_title_hd_mode">HD mode</string>
     <string name="settings_description_hd_mode">Apply post-processing upscaling filter</string>
     <string name="settings_description_hd_quality">Adjust the quality of HD mode</string>
@@ -260,4 +262,29 @@
     <string name="background_cores_progress">%1$d of %2$d cores ready</string>
     <string name="background_sync_progress">%1$d files transferred</string>
     <string name="background_open_play">Open Google Play</string>
+    <!-- Save data backup (import/export) -->
+    <string name="settings_category_saves_backup">Save data backup</string>
+    <string name="settings_title_export_saves">Export saves</string>
+    <string name="settings_description_export_saves">Save all your in-game saves and save states to a zip file</string>
+    <string name="settings_title_import_saves">Import from zip</string>
+    <string name="settings_description_import_saves">Restore in-game saves and save states from a zip backup</string>
+    <string name="settings_title_import_save_file">Import a save file</string>
+    <string name="settings_description_import_save_file">Load a single in-game (SRAM) save file</string>
+    <string name="saves_backup_export_success">Save data exported</string>
+    <string name="saves_backup_export_empty">There is no save data to export yet</string>
+    <string name="saves_backup_export_failure">Export failed</string>
+    <string name="saves_backup_import_success">Save data imported</string>
+    <string name="saves_backup_import_failure">Import failed</string>
+    <string name="saves_backup_import_file_success">Imported %1$s</string>
+    <string name="saves_backup_zip_structure_title">Import from zip</string>
+    <string name="saves_backup_zip_structure_message">Matching files will be replaced. The zip must keep the same layout as the export:\n• saves/ — in-game (SRAM) saves\n• states/&lt;core&gt;/ — save states\n• state-previews/&lt;core&gt;/ — previews</string>
+    <string name="saves_backup_action_continue">Continue</string>
+    <string name="saves_backup_action_cancel">Cancel</string>
+    <string name="game_menu_fast_forward_note">Speed depends on the core and hardware.</string>
+
+    <string name="settings_title_rumble_destination">Rumble destination</string>
+    <string name="settings_description_rumble_destination">Automatic uses controller rumble when available; otherwise, it uses device vibration</string>
+    <string name="settings_rumble_destination_auto">Automatic</string>
+    <string name="settings_rumble_destination_controller">Controller only</string>
+    <string name="settings_rumble_destination_device">Device vibration</string>
 </resources>

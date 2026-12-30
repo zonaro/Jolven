@@ -42,6 +42,7 @@ fun MainGameContextActions(
     onGameRestart: (Game) -> Unit,
     onFavoriteToggle: (Game, Boolean) -> Unit,
     onCreateShortcut: (Game) -> Unit,
+    onDetails: (Game) -> Unit,
     onEditGame: (Game) -> Unit,
 ) {
     val selectedGame = selectedGameState.value
@@ -61,6 +62,7 @@ fun MainGameContextActions(
                 onFavoriteToggle = onFavoriteToggle,
                 shortcutSupported = shortcutSupported,
                 onCreateShortcut = onCreateShortcut,
+                onDetails = onDetails,
                 onEditGame = onEditGame,
             )
         }
@@ -76,6 +78,7 @@ private fun ContextActionContent(
     onFavoriteToggle: (Game, Boolean) -> Unit,
     shortcutSupported: Boolean,
     onCreateShortcut: (Game) -> Unit,
+    onDetails: (Game) -> Unit,
     onEditGame: (Game) -> Unit,
 ) {
     Column(
@@ -99,6 +102,15 @@ private fun ContextActionContent(
             onClick = {
                 onGameRestart(selectedGame)
                 selectedGameState.value = null
+            },
+        )
+
+        ContextActionEntry(
+            label = "Detalhes, capas e metadados",
+            icon = Icons.Default.Edit,
+            onClick = {
+                selectedGameState.value = null
+                onDetails(selectedGame)
             },
         )
 

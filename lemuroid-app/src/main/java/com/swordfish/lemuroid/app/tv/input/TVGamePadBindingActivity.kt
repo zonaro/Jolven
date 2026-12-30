@@ -14,6 +14,15 @@ class TVGamePadBindingActivity : BaseTVActivity() {
 
     private lateinit var inputBindingUpdater: InputBindingUpdater
 
+    private fun captureTrigger(event: android.view.MotionEvent): Boolean {
+        if (!::inputBindingUpdater.isInitialized || !inputBindingUpdater.handleMotionEvent(event)) return false
+        finish()
+        return true
+    }
+
+    override fun dispatchGenericMotionEvent(event: android.view.MotionEvent): Boolean =
+        captureTrigger(event) || super.dispatchGenericMotionEvent(event)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 

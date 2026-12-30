@@ -34,6 +34,7 @@ import com.swordfish.lemuroid.app.shared.game.GameLauncher
 import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.app.shared.main.GameLaunchTaskHandler
 import com.swordfish.lemuroid.app.shared.rumble.RumbleManager
+import com.swordfish.lemuroid.app.shared.saves.SavesImportExportManager
 import com.swordfish.lemuroid.app.shared.settings.ControllerConfigsManager
 import com.swordfish.lemuroid.app.shared.settings.StorageFrameworkPickerLauncher
 import com.swordfish.lemuroid.app.tv.channel.ChannelHandler
@@ -96,6 +97,14 @@ abstract class LemuroidApplicationModule {
     @PerActivity
     @ContributesAndroidInjector(modules = [MainActivity.Module::class])
     abstract fun mainActivity(): MainActivity
+
+    @PerActivity
+    @ContributesAndroidInjector
+    abstract fun browserActivity(): com.swordfish.lemuroid.app.mobile.feature.main.BrowserActivity
+
+    @PerActivity
+    @ContributesAndroidInjector
+    abstract fun explorerActivity(): com.swordfish.lemuroid.app.mobile.feature.main.ExplorerActivity
 
     @PerActivity
     @ContributesAndroidInjector
@@ -245,6 +254,12 @@ abstract class LemuroidApplicationModule {
         @PerApp
         @JvmStatic
         fun savesManager(directoriesManager: DirectoriesManager) = SavesManager(directoriesManager)
+
+        @Provides
+        @PerApp
+        @JvmStatic
+        fun savesImportExportManager(directoriesManager: DirectoriesManager) =
+            SavesImportExportManager(directoriesManager)
 
         @Provides
         @PerApp

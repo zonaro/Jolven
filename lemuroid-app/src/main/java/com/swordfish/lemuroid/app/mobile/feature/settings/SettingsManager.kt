@@ -1,5 +1,6 @@
 package com.swordfish.lemuroid.app.mobile.feature.settings
 
+import com.swordfish.lemuroid.app.shared.rumble.RumbleDestination
 import android.content.Context
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.shared.settings.HDModeQuality
@@ -30,6 +31,8 @@ class SettingsManager(
             context.resources.getStringArray(R.array.pref_key_shader_filter_values).first(),
         )
 
+    suspend fun performanceMode() = booleanPreference(R.string.pref_key_performance_mode, false)
+
     suspend fun hdMode() = booleanPreference(R.string.pref_key_hd_mode, false)
 
     suspend fun hdModeQuality() = HDModeQuality.parse(intPreference(R.string.pref_key_hd_mode_quality, 1))
@@ -45,6 +48,17 @@ class SettingsManager(
     suspend fun enableRumble() = booleanPreference(R.string.pref_key_enable_rumble, false)
 
     suspend fun enableDeviceRumble() = booleanPreference(R.string.pref_key_enable_device_rumble, false)
+
+    suspend fun rumbleDestination(): RumbleDestination {
+        val legacyDefault =
+            if (enableDeviceRumble()) RumbleDestination.AUTO else RumbleDestination.CONTROLLER
+        val value =
+            stringPreference(
+                R.string.pref_key_rumble_destination,
+                legacyDefault.preferenceValue,
+            )
+        return RumbleDestination.fromPreferenceValue(value)
+    }
 
     suspend fun enableImmersiveMode() = booleanPreference(R.string.pref_key_enable_immersive_mode, false)
 

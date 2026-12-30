@@ -1,0 +1,7 @@
+<resources>
+    <string name="home_row_because_you_played">Porque você jogou %1$s</string>
+    <string name="home_row_recently_added">Adicionados recentemente</string>
+    <string name="home_row_play_again">Jogue novamente</string>
+    <string name="home_row_system_classics">Clássicos de %1$s</string>
+    <string name="home_row_more_from_developer">Mais de %1$s</string>
+</resources>

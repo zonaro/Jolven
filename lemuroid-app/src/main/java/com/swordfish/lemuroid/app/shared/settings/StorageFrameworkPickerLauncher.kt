@@ -3,7 +3,6 @@ package com.swordfish.lemuroid.app.shared.settings
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.shared.library.LibraryIndexScheduler
@@ -23,7 +22,7 @@ class StorageFrameworkPickerLauncher : RetrogradeActivity() {
         if (savedInstanceState == null) {
             val intent =
                 Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-                    this.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    this.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
                     this.addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
                     this.addFlags(Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)
                     this.putExtra(Intent.EXTRA_LOCAL_ONLY, true)
@@ -53,11 +52,22 @@ class StorageFrameworkPickerLauncher : RetrogradeActivity() {
             val sharedPreferences = SharedPreferencesHelper.getLegacySharedPreferences(this)
             val preferenceKey = getString(com.swordfish.lemuroid.lib.R.string.pref_key_extenral_folder)
 
-            val currentValue: String? = sharedPreferences.getString(preferenceKey, null)
             val newValue = resultData?.data
 
-            if (newValue != null && newValue.toString() != currentValue) {
-                updatePersistableUris(newValue)
+            if (newValue != null) {
+                val flags = (resultData?.flags ?: 0) and
+                    (Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                if (flags and Intent.FLAG_GRANT_READ_URI_PERMISSION == 0) {
+                    finish()
+                    return
+                }
+                try {
+                    contentResolver.takePersistableUriPermission(newValue, flags)
+                } catch (_: SecurityException) {
+                    android.widget.Toast.makeText(this, "A pasta não permite acesso persistente", android.widget.Toast.LENGTH_LONG).show()
+                    finish()
+                    return
+                }
 
                 sharedPreferences.edit().apply {
                     this.putString(preferenceKey, newValue.toString())
@@ -68,20 +78,6 @@ class StorageFrameworkPickerLauncher : RetrogradeActivity() {
             startLibraryIndexWork()
         }
         finish()
-    }
-
-    private fun updatePersistableUris(uri: Uri) {
-        contentResolver.persistedUriPermissions
-            .filter { it.isReadPermission }
-            .filter { it.uri != uri }
-            .forEach {
-                contentResolver.releasePersistableUriPermission(
-                    it.uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
-                )
-            }
-
-        contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 
     private fun startLibraryIndexWork() {

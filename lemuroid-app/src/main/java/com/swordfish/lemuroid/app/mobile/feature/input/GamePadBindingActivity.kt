@@ -30,6 +30,15 @@ class GamePadBindingActivity : RetrogradeActivity() {
 
     private lateinit var inputBindingUpdater: InputBindingUpdater
 
+    private fun captureTrigger(event: android.view.MotionEvent): Boolean {
+        if (!::inputBindingUpdater.isInitialized || !inputBindingUpdater.handleMotionEvent(event)) return false
+        finish()
+        return true
+    }
+
+    override fun dispatchGenericMotionEvent(event: android.view.MotionEvent): Boolean =
+        captureTrigger(event) || super.dispatchGenericMotionEvent(event)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -50,7 +59,21 @@ class GamePadBindingActivity : RetrogradeActivity() {
                             .focusable()
                             .onKeyEvent { handleKeyEvent(it.nativeKeyEvent) }
                             .onGloballyPositioned { focusRequester.requestFocus() },
-                    title = { Text(text = inputBindingUpdater.getTitle(applicationContext)) },
+                    title = {
+                        val view = androidx.compose.ui.platform.LocalView.current
+                        androidx.compose.runtime.DisposableEffect(view) {
+                            val dialog = (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+                            val original = dialog?.callback
+                            if (dialog != null && original != null) {
+                                dialog.callback = object : android.view.Window.Callback by original {
+                                    override fun dispatchGenericMotionEvent(event: android.view.MotionEvent): Boolean =
+                                        captureTrigger(event) || original.dispatchGenericMotionEvent(event)
+                                }
+                            }
+                            onDispose { if (dialog != null && original != null) dialog.callback = original }
+                        }
+                        Text(text = inputBindingUpdater.getTitle(applicationContext))
+                    },
                     text = { Text(text = inputBindingUpdater.getMessage(applicationContext)) },
                     onDismissRequest = { finish() },
                     confirmButton = {},

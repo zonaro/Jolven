@@ -94,6 +94,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (android.os.Build.VERSION.SDK_INT >= 30) window.setPreferMinimalPostProcessing(true)
         setUpExceptionsHandler()
         GameService.startService(applicationContext, intent)
         game = intent.getSerializableExtra(EXTRA_GAME) as Game
@@ -161,9 +162,26 @@ abstract class BaseGameActivity : ImmersiveActivity() {
             baseGameScreenViewModel.state.first { it.session == SessionState.Initializing || it.session == SessionState.Ready }
             lifecycle.addObserver(
                 object : DefaultLifecycleObserver {
-                    override fun onResume(owner: LifecycleOwner) = LibretroDroidSession.start()
+                    private var recorder: kotlinx.coroutines.Job? = null
 
-                    override fun onPause(owner: LifecycleOwner) = LibretroDroidSession.stop()
+                    override fun onResume(owner: LifecycleOwner) {
+                        LibretroDroidSession.start()
+                        if (!systemCoreConfig.statesSupported) return
+                        recorder = lifecycleScope.launch {
+                            while (true) {
+                                kotlinx.coroutines.delay(1000)
+                                val state = baseGameScreenViewModel.state.value
+                                if (state.session == SessionState.Ready && !state.busy) {
+                                    SessionTools.capture(this@BaseGameActivity)
+                                }
+                            }
+                        }
+                    }
+
+                    override fun onPause(owner: LifecycleOwner) {
+                        recorder?.cancel()
+                        LibretroDroidSession.stop()
+                    }
                 },
             )
             launchOnState(Lifecycle.State.RESUMED) {
@@ -219,6 +237,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
         val intent =
             Intent(this, getDialogClass()).apply {
+                putExtra(GameMenuContract.EXTRA_FRAME_SPEED, LibretroDroidSession.frameSpeed)
                 this.putExtra(GameMenuContract.EXTRA_CORE_OPTIONS, options.toTypedArray())
                 this.putExtra(GameMenuContract.EXTRA_ADVANCED_CORE_OPTIONS, advancedOptions.toTypedArray())
                 this.putExtra(
@@ -369,6 +388,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
     override fun onDestroy() {
         super.onDestroy()
         if (!isChangingConfigurations) {
+            SessionTools.finish()
             GameService.requestTermination()
         }
     }
@@ -380,6 +400,17 @@ abstract class BaseGameActivity : ImmersiveActivity() {
     ) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == DIALOG_REQUEST) {
+            if (data?.getBooleanExtra(SessionTools.REWIND, false) == true) {
+                lifecycleScope.launch { SessionTools.restore(this@BaseGameActivity) }
+            }
+            if (data?.hasExtra(SessionTools.CHEAT) == true) {
+                val code = data.getStringExtra(SessionTools.CHEAT).orEmpty()
+                lifecycleScope.launch { SessionTools.cheat(this@BaseGameActivity, code) }
+            }
+            if (data?.hasExtra(GameMenuContract.RESULT_RESET) == true ||
+                data?.hasExtra(GameMenuContract.RESULT_LOAD) == true ||
+                data?.hasExtra(GameMenuContract.RESULT_CHANGE_DISK) == true
+            ) SessionTools.clear()
             Timber.i("Game menu dialog response: ${data?.extras.dump()}")
             if (data?.getBooleanExtra(GameMenuContract.RESULT_RESET, false) == true) {
                 baseGameScreenViewModel.reset()
@@ -404,7 +435,10 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                         true,
                     )
             }
-            if (data?.hasExtra(GameMenuContract.RESULT_ENABLE_FAST_FORWARD) == true) {
+            if (data?.hasExtra(GameMenuContract.RESULT_SET_FRAME_SPEED) == true) {
+                val speed = data.getIntExtra(GameMenuContract.RESULT_SET_FRAME_SPEED, 1)
+                LibretroDroidSession.frameSpeed = if (speed in listOf(1, 2, 4, 8, 16)) speed else 1
+            } else if (data?.hasExtra(GameMenuContract.RESULT_ENABLE_FAST_FORWARD) == true) {
                 val fastForwardEnabled =
                     data.getBooleanExtra(
                         GameMenuContract.RESULT_ENABLE_FAST_FORWARD,

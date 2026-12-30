@@ -5,12 +5,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import com.swordfish.lemuroid.app.shared.game.SessionTools
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import com.alorma.compose.settings.storage.memory.rememberMemoryBooleanSettingState
@@ -18,6 +21,7 @@ import com.alorma.compose.settings.storage.memory.rememberMemoryIntSettingState
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.tilt.TiltConfigurationMenuEntry
 import com.swordfish.lemuroid.app.shared.GameMenuContract
+import com.swordfish.lemuroid.app.shared.game.netplay.CartridgeNetplay
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsList
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsMenuLink
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsSwitch
@@ -29,6 +33,8 @@ fun GameMenuHomeScreen(
     gameMenuRequest: GameMenuActivity.GameMenuRequest,
     onResult: KFunction1<Intent.() -> Unit, Unit>,
 ) {
+    // Cartridge: na partida com amigos, nada que mude o jogo só neste celular (disco, opções do núcleo).
+    val inMatch = CartridgeNetplay.status.value.active || CartridgeNetplay.protectsSaves
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
         if (gameMenuRequest.coreConfig.statesSupported) {
             LemuroidSettingsMenuLink(
@@ -51,6 +57,47 @@ fun GameMenuHomeScreen(
                     )
                 },
                 onClick = { navController.navigateToRoute(GameMenuRoute.LOAD) },
+            )
+        }
+
+        // Cartridge: jogar com amigos (spec 0015).
+        if (!inMatch) {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            if (gameMenuRequest.coreConfig.statesSupported) {
+                val active = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(SessionTools.enabled) }
+                LemuroidSettingsMenuLink(
+                    title = { Text(if (active.value) "Desativar retrocesso" else "Ativar retrocesso nesta sessão") },
+                    subtitle = { Text("Até 30 segundos ou 16 MiB de memória") },
+                    onClick = {
+                        active.value = !active.value
+                        SessionTools.enabled = active.value
+                        SessionTools.clear()
+                    },
+                )
+                if (active.value && SessionTools.seconds > 0) {
+                    LemuroidSettingsMenuLink(
+                        title = { Text("Voltar até " + minOf(5, SessionTools.seconds) + " s") },
+                        onClick = { onResult { putExtra(SessionTools.REWIND, true) } },
+                    )
+                }
+            }
+            LemuroidSettingsMenuLink(
+                title = { Text("Código de trapaça • sessão local") },
+                subtitle = { Text("Depende do núcleo. Apague o código para desativar.") },
+                onClick = {
+                    val input = android.widget.EditText(context).apply { setSingleLine(); setText(SessionTools.currentCode) }
+                    android.app.AlertDialog.Builder(context).setTitle("Código do núcleo").setView(input)
+                        .setPositiveButton("Aplicar") { _, _ ->
+                            onResult { putExtra(SessionTools.CHEAT, input.text.toString().trim()) }
+                        }.setNegativeButton("Cancelar", null).show()
+                },
+            )
+        }
+        if (CartridgeNetplay.isSupported(gameMenuRequest.game) && SessionTools.currentCode.isEmpty()) {
+            LemuroidSettingsMenuLink(
+                title = { Text(text = stringResource(id = R.string.cartridge_netplay_title)) },
+                icon = { Icon(Icons.Default.Groups, contentDescription = null) },
+                onClick = { SessionTools.clear(); navController.navigateToRoute(GameMenuRoute.NETPLAY) },
             )
         }
 
@@ -95,22 +142,44 @@ fun GameMenuHomeScreen(
         )
 
         if (gameMenuRequest.fastForwardSupported) {
-            LemuroidSettingsSwitch(
+            val speedLabels = stringArrayResource(R.array.game_menu_fast_forward_speeds).toList()
+            val speedValues =
+                stringArrayResource(R.array.game_menu_fast_forward_speed_values)
+                    .map { it.toInt() }
+
+            val selectedIndex =
+                speedValues.indexOf(gameMenuRequest.frameSpeed).let { if (it >= 0) it else 0 }
+
+            LemuroidSettingsList(
                 title = { Text(text = stringResource(id = R.string.game_menu_fast_forward)) },
+                items = speedLabels,
+                useSelectedValueAsSubtitle = false,
+                subtitle = {
+                    Text(
+                        text =
+                            speedLabels[selectedIndex] +
+                                " - " +
+                                stringResource(R.string.game_menu_fast_forward_note),
+                    )
+                },
                 icon = {
                     Icon(
                         painterResource(R.drawable.ic_menu_fast_forward),
                         contentDescription = stringResource(id = R.string.game_menu_fast_forward),
                     )
                 },
-                state = rememberMemoryBooleanSettingState(gameMenuRequest.fastForwardEnabled),
-                onCheckedChange = {
-                    onResult { putExtra(GameMenuContract.RESULT_ENABLE_FAST_FORWARD, it) }
+                state = rememberMemoryIntSettingState(selectedIndex),
+                onItemSelected = { index, _ ->
+                    val speed = speedValues[index]
+                    onResult {
+                        putExtra(GameMenuContract.RESULT_SET_FRAME_SPEED, speed)
+                        putExtra(GameMenuContract.RESULT_ENABLE_FAST_FORWARD, speed > 1)
+                    }
                 },
             )
         }
 
-        if (gameMenuRequest.numDisks > 1) {
+        if (gameMenuRequest.numDisks > 1 && !inMatch) {
             LemuroidSettingsList(
                 title = { Text(text = stringResource(id = R.string.game_menu_change_disk_button)) },
                 items = (1..gameMenuRequest.numDisks).map { stringResource(R.string.game_menu_change_disk_disk, it) },
@@ -141,7 +210,7 @@ fun GameMenuHomeScreen(
             },
         )
 
-        if (gameMenuRequest.advancedCoreOptions.isNotEmpty() || gameMenuRequest.coreOptions.isNotEmpty()) {
+        if ((gameMenuRequest.advancedCoreOptions.isNotEmpty() || gameMenuRequest.coreOptions.isNotEmpty()) && !inMatch) {
             LemuroidSettingsMenuLink(
                 title = { Text(text = stringResource(id = R.string.game_menu_settings)) },
                 icon = {

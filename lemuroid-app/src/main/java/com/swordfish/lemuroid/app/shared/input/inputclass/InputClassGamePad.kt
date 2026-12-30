@@ -13,6 +13,7 @@ object InputClassGamePad : InputClass {
     private val AXES_MAP =
         mapOf(
             MotionEvent.AXIS_BRAKE to KeyEvent.KEYCODE_BUTTON_L2,
+            MotionEvent.AXIS_GAS to KeyEvent.KEYCODE_BUTTON_R2,
             MotionEvent.AXIS_THROTTLE to KeyEvent.KEYCODE_BUTTON_R2,
             MotionEvent.AXIS_LTRIGGER to KeyEvent.KEYCODE_BUTTON_L2,
             MotionEvent.AXIS_RTRIGGER to KeyEvent.KEYCODE_BUTTON_R2,

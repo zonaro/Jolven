@@ -4,11 +4,11 @@ import android.content.Context
 import android.content.Intent
 import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import com.swordfish.lemuroid.R
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.async
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
 import timber.log.Timber
 
 @OptIn(DelicateCoroutinesApi::class)
@@ -40,16 +40,29 @@ class InputBindingUpdater(
     private fun onKeyUp(event: KeyEvent): Boolean {
         if (!isTargetedDevice(event.device)) return false
 
-        runBlocking {
-            GlobalScope.async {
-                inputDeviceManager.updateBinding(event.device, RetroKey(extras.retroKey), InputKey(event.keyCode))
+        return save(event.device, event.keyCode)
+    }
+
+    private val triggers = TriggerState()
+    private var saved = false
+
+    fun handleMotionEvent(event: MotionEvent): Boolean {
+        if (event.action != MotionEvent.ACTION_MOVE || !isTargetedDevice(event.device)) return false
+        val released = triggers.changes(event).firstOrNull { !it.second } ?: return false
+        return save(event.device, released.first)
+    }
+
+    private fun save(device: InputDevice, code: Int): Boolean {
+        if (!saved) {
+            saved = true
+            GlobalScope.launch {
+                inputDeviceManager.updateBinding(device, RetroKey(extras.retroKey), InputKey(code))
             }
         }
-
         return true
     }
 
-    private fun isTargetedDevice(device: InputDevice?): Boolean = device != null && extras.device.name == device.name
+    private fun isTargetedDevice(device: InputDevice?): Boolean = device?.id == extras.device.id
 
     private fun parseExtras(intent: Intent): IntentExtras {
         val device =

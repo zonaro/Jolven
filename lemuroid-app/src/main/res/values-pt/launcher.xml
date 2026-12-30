@@ -1,0 +1,13 @@
+<resources>
+    <string name="android_games">Android</string>
+    <string name="app_drawer">Apps</string>
+    <string name="launch_failed">Não foi possível abrir este app</string>
+    <string name="home_picker">Tela inicial padrão</string>
+    <string name="launcher_done">Concluir</string>
+    <string name="manage_games">Gerenciar</string>
+    <string name="apps_retry">Falha ao listar apps. Tentar novamente</string>
+    <string name="no_android_apps">Nenhum resultado. Use Gerenciar em Apps para classificar jogos.</string>
+    <string name="add_android_game">Marcar como jogo</string>
+    <string name="remove_android_game">Remover dos jogos</string>
+    <string name="launcher_app_info">Dados do app</string>
+</resources>

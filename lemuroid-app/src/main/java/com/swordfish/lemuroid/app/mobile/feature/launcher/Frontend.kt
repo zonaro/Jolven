@@ -1,0 +1,229 @@
+package com.swordfish.lemuroid.app.mobile.feature.launcher
+
+import android.content.Context
+import android.content.Intent
+import android.view.KeyEvent as K
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.*
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import com.swordfish.lemuroid.app.mobile.feature.launcher.artflix.ArtflixTheme
+import com.swordfish.lemuroid.app.mobile.feature.launcher.ps3.Ps3Theme
+import com.swordfish.lemuroid.app.mobile.feature.launcher.ps5.Ps5Theme
+import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
+import com.swordfish.lemuroid.lib.library.db.entity.Game
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+
+val ConsoleFont = FontFamily.SansSerif
+data class ArtRef(val uri: String, val cacheKey: String = uri) {
+    fun forScreen(portrait: Boolean) = this
+}
+
+data class LauncherState(
+    val blocks: List<LauncherBlock>,
+    val selected: Int,
+    val openBlock: LauncherBlock?,
+    val selectedGame: Int,
+    val palette: LauncherPalette,
+    val tick: Int,
+    val gamepad: Boolean,
+    val scanning: Boolean,
+    val backgrounds: Map<String, ArtRef>,
+) {
+    val loaded = true
+    val isEmpty get() = blocks.isEmpty()
+    val selectedBlock get() = blocks.getOrNull(selected)
+    fun wallpaperOf(block: LauncherBlock?) = backgrounds[block?.key]
+    fun artOf(block: LauncherBlock?) = backgrounds["art." + block?.key]
+}
+
+private fun Context.frontend() = getSharedPreferences("frontend", Context.MODE_PRIVATE)
+private val choices = listOf("Lemuroid Default", "Cartridge · Artflix", "Cartridge · PS5", "Cartridge · PS3")
+
+@Composable
+fun FrontendSelector() {
+    val prefs = LocalContext.current.frontend()
+    var choice by remember { mutableStateOf(prefs.getInt("theme", 0)) }
+    var palette by remember { mutableStateOf(LauncherPalette.parse(prefs.getString("palette", null))) }
+    Column {
+        TextButton(onClick = {
+            choice = (choice + 1) % choices.size
+            prefs.edit().putInt("theme", choice).apply()
+        }) { Text("Interface • " + choices[choice]) }
+        if (choice == 1) TextButton(onClick = {
+            palette = LauncherPalette.entries[(palette.ordinal + 1) % LauncherPalette.entries.size]
+            prefs.edit().putString("palette", palette.key).apply()
+        }) { Text("Paleta • " + palette.key) }
+    }
+}
+
+@Composable
+fun Frontend(
+    db: RetrogradeDatabase,
+    scanning: Boolean,
+    play: (Game) -> Unit,
+    details: (Game) -> Unit,
+    favorite: (Game, Boolean) -> Unit,
+    settings: () -> Unit,
+    search: () -> Unit,
+    androidGames: () -> Unit,
+    apps: () -> Unit,
+    original: @Composable () -> Unit,
+) {
+    val context = LocalContext.current
+    val prefs = context.frontend()
+    val theme: LauncherTheme = when (prefs.getInt("theme", 0)) {
+        1 -> ArtflixTheme
+        2 -> Ps5Theme
+        3 -> Ps3Theme
+        else -> return original()
+    }
+    val stream = remember(db, context) {
+        db.gameDao().observeCarousel().map { games ->
+            buildBlocks(games) { context.getString(it.titleResId) }
+        }.flowOn(Dispatchers.Default)
+    }
+    val blocks = stream.collectAsState(initial = null).value ?: return
+    var key by rememberSaveable { mutableStateOf<String?>(null) }
+    var opened by rememberSaveable { mutableStateOf<String?>(null) }
+    var index by rememberSaveable { mutableIntStateOf(0) }
+    var tick by remember { mutableIntStateOf(0) }
+    var gamepad by remember { mutableStateOf(false) }
+    val selected = reselect(key, 0, blocks)
+    val block = blocks.getOrNull(selected)
+    val open = block?.takeIf { it.key == opened }
+    val position = index.coerceIn(0, open?.games?.lastIndex ?: 0)
+    val game = open?.games?.getOrNull(position)
+    var revision by remember { mutableIntStateOf(0) }
+    var target by rememberSaveable { mutableStateOf("") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            prefs.edit().putString(target, uri.toString()).apply()
+            revision++
+        }.onFailure { android.widget.Toast.makeText(context, "Não foi possível salvar o fundo", 0).show() }
+    }
+    val backgrounds = remember(blocks, revision) {
+        buildMap {
+            for (b in blocks) {
+                prefs.getString("bg." + b.key, null)?.let { put(b.key, ArtRef(it)) }
+                prefs.getString("art." + b.key, null)?.let { put("art." + b.key, ArtRef(it)) }
+            }
+        }
+    }
+    val state = LauncherState(blocks, selected, open, position,
+        LauncherPalette.parse(prefs.getString("palette", null)), tick, gamepad, scanning, backgrounds)
+    fun close() { opened = null }
+    fun select(i: Int) {
+        key = blocks.getOrNull(i)?.key
+        close()
+        index = 0
+    }
+    fun enter() {
+        key = block?.key
+        opened = key
+        index = 0
+    }
+    val actions = LauncherActions(
+        onSelectSystem = ::select, onOpen = ::enter, onSelectGame = { index = it },
+        onPlay = play, onBack = ::close, onClose = ::close,
+        onFavorite = { favorite(it, !it.isFavorite) },
+        onSurprise = { block?.games?.randomOrNull()?.let(play) },
+        onPickFolder = settings, onSettings = settings, onSearch = search,
+    )
+    BackHandler(open != null) { close() }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        focus.requestFocus()
+        while (true) {
+            delay(6000)
+            tick++
+        }
+    }
+    Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
+            TextButton(onClick = androidGames) { Text("Android") }
+            TextButton(onClick = apps) { Text("Apps") }
+            TextButton(onClick = {
+                context.startActivity(Intent(context, com.swordfish.lemuroid.app.mobile.feature.main.BrowserActivity::class.java))
+            }) { Text("Web") }
+            TextButton(onClick = {
+                context.startActivity(Intent(context, com.swordfish.lemuroid.app.mobile.feature.main.ExplorerActivity::class.java))
+            }) { Text("Arquivos") }
+            if (game != null) TextButton(onClick = { details(game) }) { Text("Detalhes") }
+            if (block != null) TextButton(onClick = {
+                target = "bg." + block.key
+                picker.launch(arrayOf("image/*"))
+            }) { Text("Fundo") }
+            if (block != null && theme == ArtflixTheme) TextButton(onClick = {
+                target = "art." + block.key
+                picker.launch(arrayOf("image/*"))
+            }) { Text("Arte do console") }
+            if (block != null && backgrounds.containsKey("art." + block.key)) TextButton(onClick = {
+                prefs.edit().remove("art." + block.key).apply()
+                revision++
+            }) { Text("Remover arte") }
+            if (block != null && backgrounds.containsKey(block.key)) TextButton(onClick = {
+                prefs.edit().remove("bg." + block.key).apply()
+                revision++
+            }) { Text("Restaurar fundo") }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth().focusRequester(focus).onPreviewKeyEvent { event ->
+            val e = event.nativeKeyEvent
+            if (e.action != K.ACTION_DOWN) return@onPreviewKeyEvent false
+            gamepad = true
+            val nav = when (e.keyCode) {
+                K.KEYCODE_DPAD_LEFT, K.KEYCODE_BUTTON_L1 -> LauncherNav.LEFT
+                K.KEYCODE_DPAD_RIGHT, K.KEYCODE_BUTTON_R1 -> LauncherNav.RIGHT
+                K.KEYCODE_DPAD_DOWN -> LauncherNav.DOWN
+                K.KEYCODE_DPAD_UP -> LauncherNav.UP
+                else -> null
+            }
+            if (nav != null) {
+                when (val move = LauncherNavigation.move(nav, open != null, theme.verticalGames, position)) {
+                    is LauncherMove.System -> select(wrap(selected + move.delta, blocks.size))
+                    is LauncherMove.CloseAndSystem -> select(wrap(selected + move.delta, blocks.size))
+                    is LauncherMove.Game -> index = wrap(position + move.delta, open?.games?.size ?: 0)
+                    LauncherMove.Open -> enter()
+                    LauncherMove.Close -> close()
+                    LauncherMove.None -> return@onPreviewKeyEvent false
+                }
+            } else if (e.repeatCount == 0) when (e.keyCode) {
+                K.KEYCODE_BUTTON_A, K.KEYCODE_DPAD_CENTER, K.KEYCODE_ENTER -> if (game != null) play(game) else enter()
+                K.KEYCODE_BUTTON_B, K.KEYCODE_ESCAPE -> close()
+                K.KEYCODE_BUTTON_X -> game?.let(actions.onFavorite)
+                K.KEYCODE_BUTTON_Y -> actions.onSurprise()
+                K.KEYCODE_BUTTON_START -> settings()
+                K.KEYCODE_BUTTON_SELECT -> if (game != null) details(game) else search()
+                else -> return@onPreviewKeyEvent false
+            }
+            true
+        }.focusable()) {
+            if (open == null) theme.Systems(state, actions) else theme.Games(state, actions)
+        }
+    }
+}
+
+// Adapted from Cartridge ConsoleFont.kt for the wider system sans-serif font.
+internal fun consoleNameSize(
+    title: String,
+    width: Float,
+    max: Float,
+): Float = (maxOf(width, 0f) / (maxOf(title.length, 1) * 0.56f)).coerceIn(MIN_CONSOLE_NAME_SIZE.coerceAtMost(max), max)
+
+private const val MIN_CONSOLE_NAME_SIZE = 18f

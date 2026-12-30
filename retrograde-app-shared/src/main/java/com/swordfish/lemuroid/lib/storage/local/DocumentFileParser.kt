@@ -18,20 +18,22 @@ object DocumentFileParser {
     fun parseDocumentFile(
         context: Context,
         baseStorageFile: BaseStorageFile,
+        open: (android.net.Uri) -> java.io.InputStream? = { context.contentResolver.openInputStream(it) },
     ): StorageFile =
         if (baseStorageFile.extension == "zip") {
             Timber.d("Detected zip file. ${baseStorageFile.name}")
-            parseZipFile(context, baseStorageFile)
+            parseZipFile(context, baseStorageFile, open)
         } else {
             Timber.d("Detected standard file. ${baseStorageFile.name}")
-            parseStandardFile(context, baseStorageFile)
+            parseStandardFile(context, baseStorageFile, open)
         }
 
     private fun parseZipFile(
         context: Context,
         baseStorageFile: BaseStorageFile,
+        open: (android.net.Uri) -> java.io.InputStream? = { context.contentResolver.openInputStream(it) },
     ): StorageFile {
-        val inputStream = context.contentResolver.openInputStream(baseStorageFile.uri)
+        val inputStream = open(baseStorageFile.uri)
         return ZipInputStream(inputStream).use {
             val gameEntry = findGameEntry(it, baseStorageFile.size)
             if (gameEntry != null) {
@@ -39,7 +41,7 @@ object DocumentFileParser {
                 parseCompressedGame(baseStorageFile, gameEntry, it)
             } else {
                 Timber.d("Handing zip file as standard: ${baseStorageFile.name}")
-                parseStandardFile(context, baseStorageFile)
+                parseStandardFile(context, baseStorageFile, open)
             }
         }
     }
@@ -67,30 +69,32 @@ object DocumentFileParser {
     private fun parseStandardFile(
         context: Context,
         baseStorageFile: BaseStorageFile,
+        open: (android.net.Uri) -> java.io.InputStream? = { context.contentResolver.openInputStream(it) },
     ): StorageFile {
         val diskInfo =
-            context.contentResolver
-                .openInputStream(baseStorageFile.uri)
-                ?.let { inputStream -> SerialScanner.extractInfo(baseStorageFile.name, inputStream) }
+            open(baseStorageFile.uri)
+                ?.use { inputStream -> SerialScanner.extractInfo(baseStorageFile.name, inputStream) }
 
         val crc32 =
             if (baseStorageFile.size < MAX_SIZE_CRC32 && diskInfo?.serial == null) {
-                context.contentResolver.openInputStream(baseStorageFile.uri)?.calculateCrc32()
+                open(baseStorageFile.uri)?.use { it.calculateCrc32() }
             } else {
                 null
             }
 
         Timber.d("Parsed standard file: $baseStorageFile")
 
-        return StorageFile(
-            baseStorageFile.name,
-            baseStorageFile.size,
-            crc32,
-            diskInfo?.serial,
-            baseStorageFile.uri,
-            baseStorageFile.uri.path,
-            diskInfo?.systemID,
-        )
+        val file =
+            StorageFile(
+                baseStorageFile.name,
+                baseStorageFile.size,
+                crc32,
+                diskInfo?.serial,
+                baseStorageFile.uri,
+                baseStorageFile.uri.path,
+                diskInfo?.systemID,
+            )
+        return JarInfo.fill(context, file) // Cartridge (spec 0014): nome e ícone dos Jogos Java
     }
 
     /* Finds a zip entry which we assume is a game. Lemuroid only supports single archive games,

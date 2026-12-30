@@ -785,7 +785,9 @@ data class GameSystem(
                                 ),
                             defaultSettings =
                                 listOf(
-                                    CoreVariable("pcsx_rearmed_drc", "disabled"),
+                                    // Cartridge: recompilador ligado, como no RetroArch (o Lemuroid desligou em 2020,
+                                    // antes do recompilador arm64 próprio do núcleo). Dá para desligar no menu do jogo.
+                                    CoreVariable("pcsx_rearmed_drc", "enabled"),
                                 ),
                             rumbleSupported = true,
                             supportsLibretroVFS = true,
@@ -878,7 +880,8 @@ data class GameSystem(
                         ),
                     ),
                     uniqueExtensions = listOf("gcm"),
-                    supportedExtensions = listOf("gcm", "iso", "gcz", "rvz", "m3u"),
+                    // Cartridge (spec 0012): "dol" e "elf" (homebrew), só pela pasta "gcn".
+                    supportedExtensions = listOf("gcm", "iso", "gcz", "rvz", "m3u", "dol", "elf"),
                     scanOptions =
                         ScanOptions(
                             scanByUniqueExtension = true,
@@ -1103,6 +1106,7 @@ data class GameSystem(
                                     CoreVariable("melonds_number_of_screen_layouts", "1"),
                                     CoreVariable("melonds_touch_mode", "Touch"),
                                     CoreVariable("melonds_threaded_renderer", "enabled"),
+                                    CoreVariable("melonds_start_time_mode", "sync"),
                                 ),
                             controllerConfigs =
                                 hashMapOf(
@@ -1427,6 +1431,184 @@ data class GameSystem(
                     ),
                     uniqueExtensions = listOf("3ds"),
                     hasTouchScreen = true,
+                ),
+                // Cartridge (spec 0007): console de fantasia TIC-80, núcleo libretro oficial (MIT).
+                GameSystem(
+                    SystemID.TIC80,
+                    "TIC-80",
+                    R.string.game_system_title_tic80,
+                    R.string.game_system_abbr_tic80,
+                    listOf(
+                        SystemCoreConfig(
+                            CoreID.TIC80,
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to arrayListOf(ControllerConfigs.SNES),
+                                ),
+                            // Só há .so destas ABIs em cartridge-cores.
+                            supportedOnlyArchitectures = setOf("arm64-v8a", "x86_64"),
+                        ),
+                    ),
+                    uniqueExtensions = listOf("tic"),
+                ),
+                // Cartridge (spec 0007): formato PICO-8 pelo núcleo livre fake08 (MIT); nada da Lexaloffle.
+                GameSystem(
+                    SystemID.PICO8,
+                    "PICO-8",
+                    R.string.game_system_title_pico8,
+                    R.string.game_system_abbr_pico8,
+                    listOf(
+                        SystemCoreConfig(
+                            CoreID.FAKE08,
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to arrayListOf(ControllerConfigs.NES),
+                                ),
+                            // Só há .so destas ABIs em cartridge-cores.
+                            supportedOnlyArchitectures = setOf("arm64-v8a", "x86_64"),
+                        ),
+                    ),
+                    uniqueExtensions = listOf("p8", "p8.png"),
+                ),
+                // Cartridge (spec 0010): Yabause (padrão, abre sem BIOS, lento) e YabaSanshiro (rápido, exige a BIOS da pessoa).
+                GameSystem(
+                    SystemID.SATURN,
+                    "Sega - Saturn",
+                    R.string.game_system_title_saturn,
+                    R.string.game_system_abbr_saturn,
+                    listOf(
+                        SystemCoreConfig(
+                            CoreID.YABAUSE,
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to arrayListOf(SaturnControllerConfigs.STANDARD),
+                                    1 to arrayListOf(SaturnControllerConfigs.STANDARD),
+                                ),
+                            supportedOnlyArchitectures = setOf("arm64-v8a", "x86_64"),
+                        ),
+                        SystemCoreConfig(
+                            CoreID.YABASANSHIRO,
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to arrayListOf(SaturnControllerConfigs.YABASANSHIRO),
+                                    1 to arrayListOf(SaturnControllerConfigs.YABASANSHIRO),
+                                ),
+                            // Sem a BIOS o núcleo fecha o jogo; com isto o app avisa antes de abrir.
+                            requiredBIOS = listOf(BiosRequirement(listOf("sega_101.bin", "mpr-17933.bin"))),
+                            supportedOnlyArchitectures = setOf("arm64-v8a", "x86_64"),
+                        ),
+                    ),
+                    uniqueExtensions = listOf(),
+                    // Sem "bin" (trilha do .cue, como no PS1). Sem "ccd"/"mds": pela pasta do Android o app
+                    // copia só esse arquivo, sem o .img/.mdf ao lado, e o jogo não abriria.
+                    supportedExtensions = listOf("cue", "chd", "m3u", "iso"),
+                    scanOptions =
+                        ScanOptions(
+                            scanByFileName = false,
+                            scanByUniqueExtension = false,
+                            scanByPathAndFileName = false,
+                            scanByPathAndSupportedExtensions = true,
+                        ),
+                    hasMultiDiskSupport = true,
+                ),
+                // Cartridge (spec 0012): o mesmo Dolphin do GameCube (só arm64 no APK).
+                GameSystem(
+                    SystemID.WII,
+                    "Nintendo - Wii",
+                    R.string.game_system_title_wii,
+                    R.string.game_system_abbr_wii,
+                    listOf(
+                        SystemCoreConfig(
+                            CoreID.DOLPHIN,
+                            exposedSettings =
+                                listOf(
+                                    ExposedSetting("dolphin_efb_scale", R.string.setting_dolphin_efb_scale),
+                                ),
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to WiiControllerConfigs.ALL,
+                                    1 to WiiControllerConfigs.ALL,
+                                    2 to WiiControllerConfigs.ALL,
+                                    3 to WiiControllerConfigs.ALL,
+                                ),
+                            supportsLibretroVFS = true,
+                            supportedOnlyArchitectures = setOf("arm64-v8a"),
+                            defaultSettings =
+                                listOf(
+                                    CoreVariable("dolphin_main_cpu_thread", "disabled"),
+                                    CoreVariable("dolphin_crop_overscan", "enabled"),
+                                    // Ponteiro pelo analógico direito, relativo: fica onde parou ao soltar.
+                                    CoreVariable("dolphin_ir_mode", "0"),
+                                ),
+                        ),
+                    ),
+                    uniqueExtensions = listOf("wbfs"),
+                    supportedExtensions = listOf("wbfs", "rvz", "iso", "gcz", "ciso", "wia", "dol", "elf", "m3u"),
+                    scanOptions =
+                        ScanOptions(
+                            scanByFileName = false,
+                            scanByUniqueExtension = true,
+                            scanByPathAndFileName = false,
+                            scanByPathAndSupportedExtensions = true,
+                        ),
+                    fastForwardSupport = false,
+                ),
+                // Cartridge (spec 0013): Flycast; BIOS opcional (emula a BIOS), a da pessoa vai para system/dc/.
+                GameSystem(
+                    SystemID.DREAMCAST,
+                    "Sega - Dreamcast",
+                    R.string.game_system_title_dreamcast,
+                    R.string.game_system_abbr_dreamcast,
+                    listOf(
+                        SystemCoreConfig(
+                            CoreID.FLYCAST,
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to arrayListOf(DreamcastControllerConfigs.PAD),
+                                    1 to arrayListOf(DreamcastControllerConfigs.PAD),
+                                    2 to arrayListOf(DreamcastControllerConfigs.PAD),
+                                    3 to arrayListOf(DreamcastControllerConfigs.PAD),
+                                ),
+                            supportedOnlyArchitectures = setOf("arm64-v8a", "x86_64"),
+                        ),
+                    ),
+                    // .gdi e .cdi só existem no Dreamcast; .chd e .m3u só contam numa pasta "dc".
+                    // As faixas do .gdi entram junto pelo StorageFilesMerger (GdiTracks).
+                    uniqueExtensions = listOf("gdi", "cdi"),
+                    supportedExtensions = listOf("gdi", "cdi", "chd", "m3u"),
+                    scanOptions =
+                        ScanOptions(
+                            scanByFileName = false,
+                            scanByUniqueExtension = true,
+                            scanByPathAndFileName = false,
+                            scanByPathAndSupportedExtensions = true,
+                        ),
+                    hasMultiDiskSupport = true,
+                ),
+                // Cartridge (spec 0014): Jogos Java. .jar é extensão de outros usos, então só conta numa pasta
+                // "j2me" ou "java". Abrem na JavaGameActivity (motor do J2ME Loader), não no LibretroDroid.
+                GameSystem(
+                    SystemID.J2ME,
+                    "Java ME",
+                    R.string.game_system_title_j2me,
+                    R.string.game_system_abbr_j2me,
+                    listOf(
+                        SystemCoreConfig(
+                            CoreID.J2ME,
+                            // Sem uso por enquanto: a tela do J2ME Loader tem controles próprios (passo 4 da spec 0014).
+                            controllerConfigs = hashMapOf(0 to arrayListOf(ControllerConfigs.NES)),
+                        ),
+                    ),
+                    uniqueExtensions = listOf(),
+                    supportedExtensions = listOf("jar"),
+                    scanOptions =
+                        ScanOptions(
+                            scanByFileName = false,
+                            scanByUniqueExtension = false,
+                            scanByPathAndFileName = false,
+                            scanByPathAndSupportedExtensions = true,
+                        ),
+                    fastForwardSupport = false,
                 ),
             )
 

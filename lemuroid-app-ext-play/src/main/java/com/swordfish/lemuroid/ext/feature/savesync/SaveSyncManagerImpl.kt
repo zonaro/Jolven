@@ -36,6 +36,32 @@ class SaveSyncManagerImpl(
         0L,
     )
 
+    override val canBrowseCloud = true
+
+    override fun listCloudSaves(): List<RemoteSave> {
+        val drive = requireNotNull(DriveFactory(appContext).create()) { "Conecte o Google Drive na sincronização" }
+        val result = mutableListOf<RemoteSave>()
+        var token: String? = null
+        do {
+            val page = drive.files().list()
+                .setSpaces("appDataFolder")
+                .setQ("trashed = false and mimeType = 'application/x-binary'")
+                .setPageToken(token)
+                .setFields("nextPageToken,files(id,name,size,appProperties)")
+                .execute()
+            for (file in page.files.orEmpty()) {
+                val path = file.appProperties?.get(GDRIVE_PROPERTY_LOCAL_PATH) ?: continue
+                result.add(RemoteSave(file.id, path, file.getSize() ?: 0L))
+            }
+            token = page.nextPageToken
+        } while (!token.isNullOrBlank())
+        return result.sortedBy { it.name }
+    }
+
+    override fun exportCloudSave(save: RemoteSave, output: java.io.OutputStream) {
+        requireNotNull(DriveFactory(appContext).create()).files().get(save.id).executeMediaAndDownloadTo(output)
+    }
+
     override fun getProvider(): String = "Google Drive"
 
     override fun getSettingsActivity(): Class<out Activity>? = ActivateGoogleDriveActivity::class.java

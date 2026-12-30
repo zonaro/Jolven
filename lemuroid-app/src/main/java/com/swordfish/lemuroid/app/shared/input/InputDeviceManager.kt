@@ -37,14 +37,22 @@ class InputDeviceManager(
         getEnabledInputsObservable()
             .flatMapLatest { devices ->
                 val allDeviceBindingsFlows = devices.map { device -> getBindingsFlow(device).map { device to it } }
-                combine(allDeviceBindingsFlows) { it.toMap() }
+                if (allDeviceBindingsFlows.isEmpty()) {
+                    flowOf(emptyMap<InputDevice, Map<InputKey, RetroKey>>())
+                } else {
+                    combine(allDeviceBindingsFlows) { it.toMap() }
+                }
             }.map { bindings -> { bindings[it] ?: mapOf() } }
 
     fun getGameShortcutsObservable(): Flow<Map<InputDevice, List<GameShortcut>>> =
         getEnabledInputsObservable()
             .flatMapLatest { devices ->
                 val allShortcutFlows = devices.map { device -> getShortcutBindingsFlow(device).map { device to it } }
-                combine(allShortcutFlows) { it.toMap() }
+                if (allShortcutFlows.isEmpty()) {
+                    flowOf(emptyMap<InputDevice, List<GameShortcut>>())
+                } else {
+                    combine(allShortcutFlows) { it.toMap() }
+                }
             }
 
     fun getGamePadsPortMapperObservable(): Flow<(InputDevice?) -> Int?> {
@@ -66,7 +74,11 @@ class InputDeviceManager(
                         .asFlow()
                         .map { device to it }
                 }
-                combine(diagonalBoostPreferences) { it.toMap() }
+                if (diagonalBoostPreferences.isEmpty()) {
+                    flowOf(emptyMap<InputDevice, Boolean>())
+                } else {
+                    combine(diagonalBoostPreferences) { it.toMap() }
+                }
             }
 
     private suspend fun getBindingsFlow(inputDevice: InputDevice): Flow<Map<InputKey, RetroKey>> =
@@ -133,7 +145,19 @@ class InputDeviceManager(
         }
 
         val decoded = runCatching { Json.decodeFromString(bindingsMapSerializer, preference) }
-        return decoded.getOrDefault(defaultBindings)
+        val saved = decoded.getOrNull() ?: return defaultBindings
+        // Old profiles could not select axis triggers and stored UNKNOWN for them.
+        val restored = saved.toMutableMap()
+        for (code in listOf(KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2)) {
+            val input = InputKey(code)
+            val output = RetroKey(code)
+            if (defaultBindings[input] == output && output !in saved.values &&
+                (saved[input] == null || saved[input]?.keyCode == KeyEvent.KEYCODE_UNKNOWN)
+            ) {
+                restored[input] = output
+            }
+        }
+        return restored
     }
 
     suspend fun updateBinding(

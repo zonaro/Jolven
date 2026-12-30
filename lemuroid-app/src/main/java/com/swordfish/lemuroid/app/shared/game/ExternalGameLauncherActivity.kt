@@ -56,12 +56,10 @@ class ExternalGameLauncherActivity : ImmersiveActivity() {
 
         setContentView(R.layout.activity_loading)
         if (savedInstanceState == null) {
-            val gameId = intent.data?.pathSegments?.let { it[it.size - 1].toInt() }!!
-
             lifecycleScope.launch {
                 loadingState.value = true
                 try {
-                    loadGame(gameId)
+                    loadGame()
                 } catch (e: Throwable) {
                     displayErrorMessage()
                 }
@@ -82,12 +80,21 @@ class ExternalGameLauncherActivity : ImmersiveActivity() {
             }
     }
 
-    private suspend fun loadGame(gameId: Int) {
+    private suspend fun loadGame() {
         waitPendingOperations()
 
-        val game =
-            retrogradeDatabase.gameDao().selectById(gameId)
-                ?: throw IllegalArgumentException("Game not found: $gameId")
+        val uri = requireNotNull(intent.data)
+        val game = when (uri.scheme) {
+            "lemuroid" -> {
+                require(uri.host == packageName && uri.pathSegments.take(2) == listOf("play-game", "id"))
+                retrogradeDatabase.gameDao().selectById(requireNotNull(uri.lastPathSegment?.toIntOrNull()))
+            }
+            "file", "content" -> {
+                require(intent.action == Intent.ACTION_VIEW)
+                ExternalRomMatcher.findGame(this, retrogradeDatabase, uri)
+            }
+            else -> null
+        } ?: error("Game missing or ambiguous")
 
         delay(animationDuration().toLong())
 
