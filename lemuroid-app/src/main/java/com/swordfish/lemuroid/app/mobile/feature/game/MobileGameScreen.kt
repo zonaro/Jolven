@@ -175,8 +175,8 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
 
                 if (isVisible) {
                     val theme =
-                        remember(touchControllerSettings.transparentBackground) {
-                            LemuroidPadTheme(touchControllerSettings.transparentBackground)
+                        remember(touchControllerSettings.transparentBackground, touchControllerSettings.skin) {
+                            LemuroidPadTheme(touchControllerSettings.transparentBackground, touchControllerSettings.skin)
                         }
                     CompositionLocalProvider(LocalLemuroidPadTheme provides theme) {
                         if (!isLandscape) {
@@ -294,6 +294,7 @@ private fun MenuEditTouchControls(
                         touchControllerSettings.scale,
                         touchControllerSettings.opacity,
                         touchControllerSettings.transparentBackground,
+                        touchControllerSettings.skin,
                     ),
                     onChange = {
                         viewModel.updateTouchControllerSettings(
@@ -301,6 +302,7 @@ private fun MenuEditTouchControls(
                                 scale = it.scale,
                                 opacity = it.opacity,
                                 transparentBackground = it.transparentBackground,
+                                skin = it.skin,
                             ),
                         )
                     },

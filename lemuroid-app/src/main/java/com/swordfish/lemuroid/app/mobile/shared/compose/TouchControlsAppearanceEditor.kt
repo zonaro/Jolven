@@ -1,5 +1,9 @@
 package com.swordfish.lemuroid.app.mobile.shared.compose
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+import com.swordfish.touchinput.radial.PadSkin
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -19,6 +23,18 @@ internal fun TouchControlsAppearanceEditor(
     onChange: (Appearance) -> Unit,
     enabled: Boolean = true,
 ) {
+    Text("Skin dos controles")
+    Row(Modifier.horizontalScroll(rememberScrollState())) {
+        PadSkin.values().forEach { skin ->
+            FilterChip(
+                selected = appearance.skin == skin.id,
+                onClick = { onChange(appearance.copy(skin = skin.id)) },
+                enabled = enabled,
+                label = { Text(skin.label) },
+                leadingIcon = { Text("●", color = skin.accent) },
+            )
+        }
+    }
     val backgroundLabel = stringResource(R.string.touch_customize_transparent_background)
     TouchControlSlider(
         label = stringResource(R.string.touch_customize_scale),

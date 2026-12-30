@@ -181,6 +181,12 @@ internal fun GameDetails(game: Game, library: LemuroidLibrary, close: () -> Unit
     var json by rememberSaveable(game.id) { mutableStateOf(JSONObject(initial).toString()) }
     val fields = remember(json) { unpack(json) }
     fun merge(values: Map<String, String>) { json = JSONObject(unpack(json) + values).toString() }
+    val raKey = "ra-id|" + storeKey
+    var raId by rememberSaveable(storeKey) { mutableStateOf(prefs.getString(raKey, "").orEmpty()) }
+    var raSearch by rememberSaveable(storeKey) { mutableStateOf(cleanRomName(game.fileName)) }
+    var raGames by remember(storeKey) { mutableStateOf(emptyList<Pair<Int, String>>()) }
+    var progress by remember(storeKey) { mutableStateOf<AwardList?>(null) }
+    var lockedOnly by remember { mutableStateOf(false) }
     var page by rememberSaveable { mutableStateOf("details") }
     var query by rememberSaveable { mutableStateOf(game.titleWithoutTags.ifBlank { cleanRomName(game.fileName) }) }
     var selected by remember { mutableStateOf<String?>(null) }
@@ -211,6 +217,18 @@ internal fun GameDetails(game: Game, library: LemuroidLibrary, close: () -> Unit
                 busy = false
             }
         }
+    }
+    fun loadAwards(id: Int) = runTask {
+        progress = null
+        progress = withContext(Dispatchers.IO) { AwardClient(context).progress(id) }
+        raGames = emptyList()
+        raId = id.toString()
+        prefs.edit().putString(raKey, raId).apply()
+    }
+    fun findAwards() = runTask {
+        val system = achievementSystems[game.systemId] ?: throw CatalogError("Informe o ID do jogo no RetroAchievements.")
+        progress = null
+        raGames = withContext(Dispatchers.IO) { AwardClient(context).games(system) }
     }
     fun search() {
         if (query.isBlank()) return
@@ -259,6 +277,10 @@ internal fun GameDetails(game: Game, library: LemuroidLibrary, close: () -> Unit
                     TextButton(onClick = { page = "search"; search() }, enabled = !busy) { Text("Buscar dados") }
                     TextButton(onClick = { web = "https://www.google.com/search?tbm=isch&q=" + Uri.encode(query + " box art") }) { Text("Capa na web") }
                     TextButton(onClick = { settings = true }) { Text("Fontes") }
+                    TextButton(enabled = !busy, onClick = {
+                        page = "awards"
+                        raId.toIntOrNull()?.takeIf { it > 0 }?.let { loadAwards(it) } ?: findAwards()
+                    }) { Text("Conquistas") }
                     ExportIpsCopy(game)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -270,7 +292,35 @@ internal fun GameDetails(game: Game, library: LemuroidLibrary, close: () -> Unit
                 if (status.isNotBlank()) Text(status, style = MaterialTheme.typography.bodySmall)
                 key(page) {
                     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
-                        if (page == "search") {
+                        if (page == "awards") {
+                            item {
+                                Text("RetroAchievements · progresso da conta", style = MaterialTheme.typography.titleMedium)
+                                Text("Consulta as conquistas registradas no site. Esta versão ainda não envia desbloqueios.")
+                                OutlinedTextField(raSearch, { raSearch = it }, label = { Text("Filtrar por nome") }, singleLine = true)
+                                TextButton(enabled = !busy, onClick = { findAwards() }) { Text("Listar jogos da plataforma") }
+                                OutlinedTextField(raId, { raId = it.filter(Char::isDigit).take(9) }, label = { Text("ID do jogo") }, singleLine = true)
+                                TextButton(enabled = !busy && (raId.toIntOrNull() ?: 0) > 0,
+                                    onClick = { loadAwards(raId.toInt()) }) { Text("Consultar e vincular") }
+                            }
+                            val matches = raGames.filter { it.second.contains(raSearch.trim(), true) }
+                            if (raGames.isNotEmpty() && matches.isEmpty()) item { Text("Nenhum resultado. Tente encurtar o nome.") }
+                            items(matches) { match ->
+                                OutlinedButton(enabled = !busy, onClick = { loadAwards(match.first) }) { Text(match.second) }
+                            }
+                            progress?.let { result ->
+                                val earned = result.awards.filter { it.date.isNotBlank() }
+                                item {
+                                    Text(result.title, style = MaterialTheme.typography.titleLarge)
+                                    Text("${earned.size}/${result.awards.size} · ${earned.sumOf { it.points }} pontos · ${earned.count { it.hardcore }} hardcore")
+                                    FilterChip(selected = lockedOnly, onClick = { lockedOnly = !lockedOnly }, label = { Text("Só pendentes") })
+                                }
+                                items(result.awards.filter { !lockedOnly || it.date.isBlank() }) { award ->
+                                    Text(award.title + " · " + award.points + " pts", style = MaterialTheme.typography.titleMedium)
+                                    Text(award.description)
+                                    Text(award.date.ifBlank { "Pendente" } + if (award.hardcore) " · Hardcore" else "")
+                                }
+                            }
+                        } else if (page == "search") {
                             item {
                                 OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Jogo ou ROM") }, singleLine = true)
                                 Row(Modifier.horizontalScroll(rememberScrollState())) {
