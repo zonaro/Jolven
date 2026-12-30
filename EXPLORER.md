@@ -1,0 +1,11 @@
+# Arquivos
+
+O botão Arquivos fica no topo da tela inicial e nos três temas do Cartridge. Em Locais, selecione uma pasta. Use a aba B ou dois painéis para abrir o destino. Pressione um item por alguns instantes para selecionar vários. Toque em arquivos para abrir o menu. Mais oferece busca recursiva, análise por extensão, duplicados, favoritos e arquivos ocultos.
+
+O Android concede acesso a pastas via SAF. A opção Drive abre o provedor de documentos do sistema na variante Free. Na variante Play, a conta já conectada para sincronização permite exportar os saves da área privada pelo DriveFactory. Não exclui ou altera arquivos remotos nessa área. Para documentos pessoais use Locais → Importar do Drive. Salvar como permite escolher outro provedor.
+
+Cópia recursiva e comparação SHA-256. Mover só aceita arquivos e confere os dados antes de remover a origem. Nomes conflitantes recebem sufixo. Cancelar mantém operações já concluídas. Exclusão é permanente após confirmação. Use cópias de teste antes de trabalhar com dados importantes.
+
+ZIP cria e extrai pastas novas. Até 10.000 entradas, 512 MiB por item, 2 GiB no total. O importador do navegador atende a outros formatos de ROMs e patches. O editor UTF-8 salva cópias de até 512 KiB de entrada. O visualizador hexadecimal mostra até 1 KiB.
+
+Base funcional e código de renomeação e proteção de arquivos adaptados de [SysAdminDoc/FileExplorer](https://github.com/SysAdminDoc/FileExplorer/tree/36b441a93afcdf33c9a3b25b50007eba152a3479), MIT, licença em assets/licenses/FileExplorer.txt.

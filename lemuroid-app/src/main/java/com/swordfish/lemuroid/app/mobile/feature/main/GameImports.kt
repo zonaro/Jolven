@@ -35,7 +35,7 @@ internal fun InputStream.copyLimited(out: OutputStream, limit: Long): Long {
     }
 }
 
-internal class GameImports(private val host: BrowserActivity) {
+internal class GameImports(private val host: ImportActivity) {
     private val resolver get() = host.contentResolver
     private val limit = 512L * 1024 * 1024
     private val archives = setOf("7z", "zip", "gz", "tgz", "tar", "xz", "bz2")

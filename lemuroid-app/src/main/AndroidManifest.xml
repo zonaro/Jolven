@@ -215,6 +215,11 @@
                 <data android:scheme="https" />
             </intent-filter>
         </activity>
+        <activity
+            android:name="com.swordfish.lemuroid.app.mobile.feature.main.ExplorerActivity"
+            android:label="Arquivos"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
     </application>
 
 </manifest>

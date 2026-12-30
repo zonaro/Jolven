@@ -291,6 +291,9 @@ class MainActivity :
                 androidx.compose.material3.TextButton(onClick = {
                     startActivity(Intent(this@MainActivity, BrowserActivity::class.java))
                 }) { androidx.compose.material3.Text("Web") }
+                androidx.compose.material3.TextButton(onClick = {
+                    startActivity(Intent(this@MainActivity, ExplorerActivity::class.java))
+                }) { androidx.compose.material3.Text("Arquivos") }
                 LemuroidActionHelp(onClick = onHelpPressed)
             }
 
