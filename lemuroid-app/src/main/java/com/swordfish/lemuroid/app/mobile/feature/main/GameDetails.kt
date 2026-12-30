@@ -1,6 +1,7 @@
 package com.swordfish.lemuroid.app.mobile.feature.main
 
 import android.net.Uri
+import com.swordfish.lemuroid.lib.game.LocalCable
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.clickable
@@ -37,6 +38,7 @@ internal fun ProviderSettings(close: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val vault = remember { CatalogKeys(context) }
+    var password by remember { mutableStateOf("") }
     var fields by remember { mutableStateOf(keyNames.map { "" }) }
     var message by remember { mutableStateOf("") }
     var ready by remember { mutableStateOf(false) }
@@ -58,6 +60,23 @@ internal fun ProviderSettings(close: () -> Unit) {
                         visualTransformation = PasswordVisualTransformation(),
                     )
                 }
+                Text("O login em partida usa um token próprio. A senha é enviada diretamente ao RetroAchievements e não é salva.")
+                OutlinedTextField(password, { password = it }, singleLine = true,
+                    enabled = ready, label = { Text("Senha do RetroAchievements") },
+                    visualTransformation = PasswordVisualTransformation())
+                TextButton(enabled = ready && fields.getOrNull(4).orEmpty().isNotBlank() && password.isNotEmpty(), onClick = {
+                    val secret = password
+                    password = ""
+                    ready = false
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) { runCatching { loginAwards(fields[4], secret) } }
+                        result.onSuccess { token ->
+                            fields = fields.toMutableList().also { it[6] = token }
+                            message = "Login confirmado. Toque em Salvar para guardar o token."
+                        }.onFailure { message = "Falha de login. Verifique o usuário e a senha." }
+                        ready = true
+                    }
+                }) { Text("Obter token de login") }
                 Text("SteamDB abre no navegador e dispensa chave. SteamGridDB fornece capas pela API.")
                 if (message.isNotBlank()) Text(message)
             }
@@ -181,6 +200,12 @@ internal fun GameDetails(game: Game, library: LemuroidLibrary, close: () -> Unit
     var json by rememberSaveable(game.id) { mutableStateOf(JSONObject(initial).toString()) }
     val fields = remember(json) { unpack(json) }
     fun merge(values: Map<String, String>) { json = JSONObject(unpack(json) + values).toString() }
+    val raKey = "ra-id|" + storeKey
+    var raId by rememberSaveable(storeKey) { mutableStateOf(prefs.getString(raKey, "").orEmpty()) }
+    var raSearch by rememberSaveable(storeKey) { mutableStateOf(cleanRomName(game.fileName)) }
+    var raGames by remember(storeKey) { mutableStateOf(emptyList<Pair<Int, String>>()) }
+    var progress by remember(storeKey) { mutableStateOf<AwardList?>(null) }
+    var lockedOnly by remember { mutableStateOf(false) }
     var page by rememberSaveable { mutableStateOf("details") }
     var query by rememberSaveable { mutableStateOf(game.titleWithoutTags.ifBlank { cleanRomName(game.fileName) }) }
     var selected by remember { mutableStateOf<String?>(null) }
@@ -211,6 +236,34 @@ internal fun GameDetails(game: Game, library: LemuroidLibrary, close: () -> Unit
                 busy = false
             }
         }
+    }
+    var partner by remember(game.id) { mutableStateOf(LocalCable.label(context, game)) }
+    fun selectPartner(uri: Uri?) = runTask {
+        withContext(Dispatchers.IO) {
+            val bytes = uri?.let {
+                val out = java.io.ByteArrayOutputStream()
+                requireNotNull(context.contentResolver.openInputStream(it)).use { stream -> stream.copyLimited(out, 8388608L) }
+                out.toByteArray()
+            }
+            LocalCable.select(context, game, bytes)
+        }
+        partner = LocalCable.label(context, game)
+    }
+    val pickPartner = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) selectPartner(uri) }
+
+    fun loadAwards(id: Int) = runTask {
+        progress = null
+        progress = withContext(Dispatchers.IO) { AwardClient(context).progress(id) }
+        raGames = emptyList()
+        raId = id.toString()
+        prefs.edit().putString(raKey, raId).apply()
+    }
+    fun findAwards() = runTask {
+        val system = achievementSystems[game.systemId] ?: throw CatalogError("Informe o ID do jogo no RetroAchievements.")
+        progress = null
+        raGames = withContext(Dispatchers.IO) { AwardClient(context).games(system) }
     }
     fun search() {
         if (query.isBlank()) return
@@ -259,6 +312,10 @@ internal fun GameDetails(game: Game, library: LemuroidLibrary, close: () -> Unit
                     TextButton(onClick = { page = "search"; search() }, enabled = !busy) { Text("Buscar dados") }
                     TextButton(onClick = { web = "https://www.google.com/search?tbm=isch&q=" + Uri.encode(query + " box art") }) { Text("Capa na web") }
                     TextButton(onClick = { settings = true }) { Text("Fontes") }
+                    TextButton(enabled = !busy, onClick = {
+                        page = "awards"
+                        raId.toIntOrNull()?.takeIf { it > 0 }?.let { loadAwards(it) } ?: findAwards()
+                    }) { Text("Conquistas") }
                     ExportIpsCopy(game)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -270,7 +327,35 @@ internal fun GameDetails(game: Game, library: LemuroidLibrary, close: () -> Unit
                 if (status.isNotBlank()) Text(status, style = MaterialTheme.typography.bodySmall)
                 key(page) {
                     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
-                        if (page == "search") {
+                        if (page == "awards") {
+                            item {
+                                Text("RetroAchievements · progresso da conta", style = MaterialTheme.typography.titleMedium)
+                                Text("Progresso registrado no site. Para desbloquear durante a partida, configure o token de login e ative o motor Alpha nos detalhes.")
+                                OutlinedTextField(raSearch, { raSearch = it }, label = { Text("Filtrar por nome") }, singleLine = true)
+                                TextButton(enabled = !busy, onClick = { findAwards() }) { Text("Listar jogos da plataforma") }
+                                OutlinedTextField(raId, { raId = it.filter(Char::isDigit).take(9) }, label = { Text("ID do jogo") }, singleLine = true)
+                                TextButton(enabled = !busy && (raId.toIntOrNull() ?: 0) > 0,
+                                    onClick = { loadAwards(raId.toInt()) }) { Text("Consultar e vincular") }
+                            }
+                            val matches = raGames.filter { it.second.contains(raSearch.trim(), true) }
+                            if (raGames.isNotEmpty() && matches.isEmpty()) item { Text("Nenhum resultado. Tente encurtar o nome.") }
+                            items(matches) { match ->
+                                OutlinedButton(enabled = !busy, onClick = { loadAwards(match.first) }) { Text(match.second) }
+                            }
+                            progress?.let { result ->
+                                val earned = result.awards.filter { it.date.isNotBlank() }
+                                item {
+                                    Text(result.title, style = MaterialTheme.typography.titleLarge)
+                                    Text("${earned.size}/${result.awards.size} · ${earned.sumOf { it.points }} pontos · ${earned.count { it.hardcore }} hardcore")
+                                    FilterChip(selected = lockedOnly, onClick = { lockedOnly = !lockedOnly }, label = { Text("Só pendentes") })
+                                }
+                                items(result.awards.filter { !lockedOnly || it.date.isBlank() }) { award ->
+                                    Text(award.title + " · " + award.points + " pts", style = MaterialTheme.typography.titleMedium)
+                                    Text(award.description)
+                                    Text(award.date.ifBlank { "Pendente" } + if (award.hardcore) " · Hardcore" else "")
+                                }
+                            }
+                        } else if (page == "search") {
                             item {
                                 OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Jogo ou ROM") }, singleLine = true)
                                 Row(Modifier.horizontalScroll(rememberScrollState())) {
@@ -330,6 +415,22 @@ internal fun GameDetails(game: Game, library: LemuroidLibrary, close: () -> Unit
                         } else {
                             item {
                                 Text(game.systemId + " · " + game.fileName)
+                                val engines = remember { context.getSharedPreferences("alternate-engine", 0) }
+                                var vk by remember(storeKey) { mutableStateOf(engines.getBoolean("vk:$storeKey", false)) }
+                                var awards by remember(storeKey) { mutableStateOf(engines.getBoolean("awards:$storeKey", false)) }
+                                if (game.systemId in listOf("psp", "dc", "gcn", "wii", "n64")) {
+                                    FilterChip(selected = vk, onClick = {
+                                        vk = !vk
+                                        engines.edit().putBoolean("vk:$storeKey", vk).apply()
+                                    }, label = { Text("Vulkan · Alpha experimental") })
+                                }
+                                if (game.systemId in achievementSystems) {
+                                    FilterChip(selected = awards, onClick = {
+                                        awards = !awards
+                                        engines.edit().putBoolean("awards:$storeKey", awards).apply()
+                                    }, label = { Text("RetroAchievements em partida · Alpha") })
+                                }
+                                if (vk || awards) Text("Motor Alpha · toque ou controle físico. Salva a memória do cartucho, sem estados rápidos, netplay ou Link Cable. Desative as duas opções para voltar ao motor padrão.")
                                 val cores = com.swordfish.lemuroid.lib.library.GameSystem.findById(game.systemId).systemCoreConfigs
                                 if (cores.size > 1) {
                                     val corePrefs = remember { context.getSharedPreferences("core-per-game", 0) }
@@ -344,6 +445,12 @@ internal fun GameDetails(game: Game, library: LemuroidLibrary, close: () -> Unit
                                                 corePrefs.edit().putString(storeKey, core).apply()
                                             }.show()
                                     }) { Text("Núcleo • " + labels[index]) }
+                                    if (core == "tgbdual") {
+                                        Text("Link Cable local · use dois controles ou alterne P1/P2 na tela. A dupla tem um save próprio, separado das partidas individuais.")
+                                        Text("Jogador 2 · " + (partner ?: "Mesma ROM"))
+                                        TextButton(enabled = !busy, onClick = { pickPartner.launch(arrayOf("*/*")) }) { Text("Escolher ROM GB/GBC") }
+                                        if (partner != null) TextButton(enabled = !busy, onClick = { selectPartner(null) }) { Text("Usar a mesma ROM") }
+                                    }
                                 }
                                 Box(Modifier.fillMaxWidth().height(230.dp)) {
                                     val bg = backgroundUrl(game)

@@ -556,6 +556,7 @@ class ExplorerActivity : ImportActivity() {
                 Action("Pasta +") { openTree.launch(null) }
                 Action("Drive") { cloud() }
                 Action("SMB") { networkMenu() }
+                Action("WebDAV") { openDav(pane.here?.doc) }
                 Action(if (split) "Uma aba" else "Dois painéis") {
                     split = !split
                     prefs.edit().putBoolean("split", split).apply()

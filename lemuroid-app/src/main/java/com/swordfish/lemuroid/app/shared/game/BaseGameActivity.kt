@@ -87,6 +87,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
     @Inject
     lateinit var sharedPreferences: SharedPreferencesProvider
 
+    private var alternate: AlphaPlay? = null
     private lateinit var baseGameScreenViewModel: BaseGameScreenViewModel
 
     private val startGameTime = System.currentTimeMillis()
@@ -100,6 +101,20 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         game = intent.getSerializableExtra(EXTRA_GAME) as Game
         systemCoreConfig = intent.getSerializableExtra(EXTRA_SYSTEM_CORE_CONFIG) as SystemCoreConfig
         system = GameSystem.findById(game.systemId)
+
+        val engines = getSharedPreferences("alternate-engine", 0)
+        val gameKey = game.systemId + "|" + game.fileUri
+        val vk = engines.getBoolean("vk:$gameKey", false)
+        val awards = engines.getBoolean("awards:$gameKey", false)
+        if ((vk || awards) && systemCoreConfig.coreID.coreName != "tgbdual") {
+            val alternatePlay = AlphaPlay(this, game, systemCoreConfig, vk, awards, ::performSuccessfulActivityFinish, ::performErrorFinish)
+            alternate = alternatePlay
+            onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() = alternatePlay.exit()
+            })
+            alternatePlay.start()
+            return
+        }
 
         val loadSave = intent.getBooleanExtra(EXTRA_LOAD_SAVE, false)
 
@@ -317,6 +332,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
     }
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
+        alternate?.let { return it.motion(event) || super.onGenericMotionEvent(event) }
         val handled = baseGameScreenViewModel.sendMotionEvent(event)
         if (handled) {
             return true
@@ -328,6 +344,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         keyCode: Int,
         event: KeyEvent,
     ): Boolean {
+        alternate?.let { return it.key(event) || super.onKeyDown(keyCode, event) }
         val handled = baseGameScreenViewModel.sendKeyEvent(keyCode, event)
         if (handled) {
             return true
@@ -339,6 +356,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         keyCode: Int,
         event: KeyEvent,
     ): Boolean {
+        alternate?.let { return it.key(event) || super.onKeyUp(keyCode, event) }
         val handled = baseGameScreenViewModel.sendKeyEvent(keyCode, event)
         if (handled) {
             return true
@@ -379,7 +397,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
     }
 
     override fun onStop() {
-        if (!finishTriggered && !isFinishing && !isChangingConfigurations) {
+        if (alternate == null && !finishTriggered && !isFinishing && !isChangingConfigurations) {
             baseGameScreenViewModel.requestBackgroundSave()
         }
         super.onStop()

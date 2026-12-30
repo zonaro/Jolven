@@ -175,8 +175,8 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
 
                 if (isVisible) {
                     val theme =
-                        remember(touchControllerSettings.transparentBackground) {
-                            LemuroidPadTheme(touchControllerSettings.transparentBackground)
+                        remember(touchControllerSettings.transparentBackground, touchControllerSettings.skin) {
+                            LemuroidPadTheme(touchControllerSettings.transparentBackground, touchControllerSettings.skin)
                         }
                     CompositionLocalProvider(LocalLemuroidPadTheme provides theme) {
                         if (!isLandscape) {
@@ -216,6 +216,13 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                     }
                 }
             }
+        }
+        if (viewModel.isLocalCable && touchControlsVisibleState.value) {
+            val player = viewModel.touchControls.touchPort.collectAsState()
+            androidx.compose.material3.FilledTonalButton(
+                modifier = Modifier.align(Alignment.TopEnd),
+                onClick = { viewModel.touchControls.nextPlayer() },
+            ) { Text("P" + (player.value + 1) + " ⇄") }
         }
     }
 }
@@ -294,6 +301,7 @@ private fun MenuEditTouchControls(
                         touchControllerSettings.scale,
                         touchControllerSettings.opacity,
                         touchControllerSettings.transparentBackground,
+                        touchControllerSettings.skin,
                     ),
                     onChange = {
                         viewModel.updateTouchControllerSettings(
@@ -301,6 +309,7 @@ private fun MenuEditTouchControls(
                                 scale = it.scale,
                                 opacity = it.opacity,
                                 transparentBackground = it.transparentBackground,
+                                skin = it.skin,
                             ),
                         )
                     },
@@ -379,5 +388,49 @@ private fun MenuEditTouchControlRow(
             contentDescription = label,
         )
         slider()
+    }
+}
+
+@Composable
+internal fun AlphaControls(
+    config: ControllerConfig,
+    player: com.zonaro.alphaengine.RetroView,
+    send: (List<gg.padkit.inputevents.InputEvent>) -> Unit,
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val manager = remember {
+        TouchControllerSettingsManager(com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper.getSharedPreferences(context))
+    }
+    val pads = config.getTouchControllerConfig()
+    val density = LocalDensity.current
+    val insets = WindowInsets.displayCutout
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val landscape = constraints.maxWidth > constraints.maxHeight
+        val orientation = if (landscape) TouchControllerSettingsManager.Orientation.LANDSCAPE else TouchControllerSettingsManager.Orientation.PORTRAIT
+        val settings = remember(config, orientation, density, insets) {
+            manager.observeSettings(config.touchControllerID, orientation, density, insets)
+        }.collectAsState(TouchControllerSettingsManager.Settings()).value
+        PadKit(
+            modifier = Modifier.fillMaxSize(),
+            onInputEvents = { send(it) },
+            hapticFeedbackType = HapticFeedbackType.PRESS,
+            simulatedState = remember { mutableStateOf(InputState()) },
+            simulatedControlIds = remember { mutableStateOf(emptySet()) },
+        ) {
+            ConstraintLayout(
+                modifier = Modifier.fillMaxSize(),
+                constraintSet = GameScreenLayout.buildConstraintSet(landscape, config.allowTouchOverlay),
+            ) {
+                androidx.compose.ui.viewinterop.AndroidView(
+                    factory = { player.surfaceView },
+                    modifier = Modifier.layoutId(GameScreenLayout.CONSTRAINTS_GAME_VIEW),
+                )
+                val theme = remember(settings) { LemuroidPadTheme(settings.transparentBackground, settings.skin) }
+                CompositionLocalProvider(LocalLemuroidPadTheme provides theme) {
+                    pads.leftComposable.invoke(this, Modifier.layoutId(GameScreenLayout.CONSTRAINTS_LEFT_PAD).alpha(settings.opacity), settings)
+                    pads.rightComposable.invoke(this, Modifier.layoutId(GameScreenLayout.CONSTRAINTS_RIGHT_PAD).alpha(settings.opacity), settings)
+                }
+            }
+        }
     }
 }

@@ -6,6 +6,11 @@ description: LibretroDroid com as mudanças do Cartridge no Maven local
 runs:
   using: composite
   steps:
+    - shell: bash
+      run: |
+        if [ ! -x "$ANDROID_HOME/ndk/26.1.10909125/ndk-build" ]; then
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;26.1.10909125"
+        fi
     - id: versao
       shell: bash
       run: |
@@ -18,3 +23,16 @@ runs:
     - if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       run: bash cartridge-libretrodroid/compilar.sh
+    - uses: actions/cache/restore@v4
+      id: alpha
+      with:
+        path: ~/.m2/repository/com/zonaro/alphaengine
+        key: alpha-engine-${{ hashFiles('alpha-engine/**') }}
+    - if: steps.alpha.outputs.cache-hit != 'true'
+      shell: bash
+      run: bash alpha-engine/build.sh
+    - if: steps.alpha.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ~/.m2/repository/com/zonaro/alphaengine
+        key: alpha-engine-${{ hashFiles('alpha-engine/**') }}

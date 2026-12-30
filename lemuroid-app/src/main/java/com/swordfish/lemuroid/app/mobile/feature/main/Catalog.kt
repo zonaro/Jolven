@@ -19,7 +19,7 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.net.ssl.HttpsURLConnection
 
 internal val providers = listOf("IGDB", "TheGamesDB", "SteamGridDB")
-internal val keyNames = listOf("IGDB · Client ID", "IGDB · Client Secret", "TheGamesDB · API key", "SteamGridDB · API key")
+internal val keyNames = listOf("IGDB · Client ID", "IGDB · Client Secret", "TheGamesDB · API key", "SteamGridDB · API key", "RetroAchievements · usuário", "RetroAchievements · Web API key", "RetroAchievements · token de login do emulador")
 
 internal class CatalogKeys(context: Context) {
     private val file = AtomicFile(File(context.noBackupFilesDir, "catalog-keys.bin"))
@@ -236,4 +236,61 @@ internal class Catalog(private val keys: List<String>) {
             fields = match.fields + ("images" to images.joinToString(prefix = "[", postfix = "]")),
         )
     }
+}
+
+internal data class Award(val title: String, val description: String, val points: Int, val date: String, val hardcore: Boolean)
+internal data class AwardList(val title: String, val awards: List<Award>)
+
+internal val achievementSystems = mapOf(
+    "md" to 1, "n64" to 2, "snes" to 3, "gb" to 4, "gba" to 5, "gbc" to 6,
+    "nes" to 7, "pce" to 8, "scd" to 9, "sms" to 11, "psx" to 12, "lynx" to 13,
+    "ngp" to 14, "ngc" to 14, "gg" to 15, "gcn" to 16, "atari7800" to 51,
+    "nds" to 18, "ps2" to 21, "atari2600" to 25, "saturn" to 39, "psp" to 41,
+    "ws" to 53, "wsc" to 53, "fbneo" to 27, "mame2003plus" to 27, "dc" to 40,
+)
+
+internal class AwardClient(private val context: Context) {
+    private val credentials = CatalogKeys(context).read()
+    private val user = Uri.encode(credentials[4])
+    private val key = Uri.encode(credentials[5])
+
+    private fun get(endpoint: String): String {
+        if (user.isBlank() || key.isBlank()) throw CatalogError("Configure usuário e Web API key do RetroAchievements em Fontes.")
+        return String(request("https://retroachievements.org/API/API_$endpoint&y=$key"), Charsets.UTF_8)
+    }
+
+    fun games(system: Int): List<Pair<Int, String>> {
+        val cache = File(context.cacheDir, "ra-system-$system.json")
+        val list = if (cache.exists() && System.currentTimeMillis() - cache.lastModified() in 0L..86400000L) {
+            runCatching { JSONArray(cache.readText()) }.getOrNull()
+        } else null
+        val data = list ?: JSONArray(get("GetGameList.php?i=$system&f=1&h=0")).also {
+            runCatching { cache.writeText(it.toString()) }
+        }
+        return data.objects().map { it.getInt("ID") to it.getString("Title") }
+    }
+
+    fun progress(id: Int): AwardList {
+        require(id > 0)
+        val data = JSONObject(get("GetGameInfoAndUserProgress.php?g=$id&u=$user"))
+        val all = data.optJSONObject("Achievements")
+        val awards = all?.keys()?.asSequence()?.map { key ->
+            val item = all.getJSONObject(key)
+            fun date(field: String) = if (item.isNull(field)) "" else item.optString(field)
+            val hard = date("DateEarnedHardcore")
+            Award(item.getString("Title"), item.optString("Description"), item.optInt("Points"),
+                hard.ifBlank { date("DateEarned") }, hard.isNotBlank())
+        }?.sortedBy { it.title }?.toList().orEmpty()
+        return AwardList(data.getString("Title"), awards)
+    }
+}
+
+internal fun loginAwards(user: String, password: String): String {
+    require(user.isNotBlank() && password.isNotEmpty())
+    val response = request(
+        "https://retroachievements.org/dorequest.php",
+        body = "r=login2&u=" + Uri.encode(user) + "&p=" + Uri.encode(password),
+        form = true,
+    )
+    return JSONObject(String(response)).getString("Token").also { require(it.isNotBlank()) }
 }
