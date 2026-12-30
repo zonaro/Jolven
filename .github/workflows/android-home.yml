@@ -1,7 +1,7 @@
 name: Android Home debug
 on:
   push:
-    branches: [feature/android-home]
+    branches: [feature/android-home, master]
   workflow_dispatch:
 permissions:
   contents: read

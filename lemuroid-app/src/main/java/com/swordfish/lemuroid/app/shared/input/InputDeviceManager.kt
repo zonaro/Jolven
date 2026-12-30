@@ -145,7 +145,19 @@ class InputDeviceManager(
         }
 
         val decoded = runCatching { Json.decodeFromString(bindingsMapSerializer, preference) }
-        return decoded.getOrDefault(defaultBindings)
+        val saved = decoded.getOrNull() ?: return defaultBindings
+        // Old profiles could not select axis triggers and stored UNKNOWN for them.
+        val restored = saved.toMutableMap()
+        for (code in listOf(KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2)) {
+            val input = InputKey(code)
+            val output = RetroKey(code)
+            if (defaultBindings[input] == output && output !in saved.values &&
+                (saved[input] == null || saved[input]?.keyCode == KeyEvent.KEYCODE_UNKNOWN)
+            ) {
+                restored[input] = output
+            }
+        }
+        return restored
     }
 
     suspend fun updateBinding(

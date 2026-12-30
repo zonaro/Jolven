@@ -39,7 +39,7 @@ class LemuroidInputDeviceGamePad(
         it: RetroKey,
     ): RetroKey {
         val defaultBinding =
-            if (device.hasKeys(it.keyCode).first()) {
+            if (device.hasKeys(it.keyCode).first() || device.motionRanges.any { range -> device.getInputClass().getAxesMap()[range.axis] == it.keyCode }) {
                 RetroKey(it.keyCode)
             } else {
                 RetroKey(KeyEvent.KEYCODE_UNKNOWN)
@@ -59,23 +59,7 @@ class LemuroidInputDeviceGamePad(
             device.controllerNumber > 0,
         ).all { it }
 
-    override fun getCustomizableKeys(): List<RetroKey> {
-        val deviceAxis =
-            device.motionRanges
-                .map { it.axis }
-                .toSet()
-
-        val keysMappedToAxis =
-            device
-                .getInputClass()
-                .getAxesMap()
-                .filter { it.key in deviceAxis }
-                .map { it.value }
-                .toSet()
-
-        return CUSTOMIZABLE_KEYS
-            .filter { it.keyCode !in keysMappedToAxis }
-    }
+    override fun getCustomizableKeys(): List<RetroKey> = CUSTOMIZABLE_KEYS
 
     companion object {
         private val MINIMAL_SUPPORTED_KEYS =

@@ -169,6 +169,37 @@ internal class ExplorerFiles(private val resolver: ContentResolver) {
         }
     }
 
+    suspend fun decompress(item: ExplorerEntry, parent: DocumentFile, name: String) {
+        val target = create(parent, name, false)
+        try {
+            input(item.doc).buffered().use { source ->
+                val decoded = when (item.ext) {
+                    "gz", "gzip", "tgz" -> GZIPInputStream(source)
+                    "xz", "txz" -> org.tukaani.xz.XZInputStream(source, 65536)
+                    "bz2", "tbz2" -> org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream(source, true)
+                    else -> error("Formato desconhecido")
+                }
+                decoded.use { stream ->
+                    output(target).buffered().use { out ->
+                        val buffer = ByteArray(65536)
+                        var total = 0L
+                        while (true) {
+                            coroutineContext.ensureActive()
+                            val count = stream.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            require(total <= 2L * 1024 * 1024 * 1024) { "Limite de 2 GiB excedido" }
+                            out.write(buffer, 0, count)
+                        }
+                    }
+                }
+            }
+        } catch (failure: Throwable) {
+            runCatching { target.delete() }
+            throw failure
+        }
+    }
+
     suspend fun unzip(item: ExplorerEntry, parent: DocumentFile, name: String) {
         val root = create(parent, name, true)
         val dirs = mutableMapOf("" to root)

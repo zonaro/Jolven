@@ -392,6 +392,7 @@ class ExplorerActivity : ImportActivity() {
         if (!item.folder) {
             actions += listOf("Mover", "Compartilhar", "Salvar como…", "Importar ROM ou patch", "Texto", "Hexadecimal", "SHA-256")
             if (item.ext == "zip") actions += "Extrair ZIP"
+            if (item.ext in listOf("gz", "gzip", "tgz", "xz", "txz", "bz2", "tbz2")) actions += "Descompactar"
         }
         actions += listOf("Compactar ZIP", "Excluir")
         choose(item.name, actions) { index ->
@@ -445,6 +446,12 @@ class ExplorerActivity : ImportActivity() {
                     }.joinToString("\n"))
                 }
                 "SHA-256" -> work { info("SHA-256", withContext(Dispatchers.IO) { fs.digest(item.doc) }) }
+                "Descompactar" -> {
+                    val suffix = if (item.ext in listOf("tgz", "txz", "tbz2")) ".tar" else ""
+                    prompt("Salvar arquivo descompactado", item.name.substringBeforeLast('.') + suffix) { name ->
+                        runFiles { fs.decompress(item, parent, name) }
+                    }
+                }
                 "Extrair ZIP" -> prompt("Extrair em nova pasta", item.name.substringBeforeLast('.')) {
                     runFiles { fs.unzip(item, parent, it) }
                 }
