@@ -102,7 +102,7 @@ class GameLoader(
 
                 val saveRAM =
                     runCatching {
-                        val data = savesManager.getSaveRAM(game)
+                        val data = savesManager.getSaveRAM(LocalCable.saveGame(appContext, game, systemCoreConfig.coreID))
                             ?: systemCoreConfig.getSavesMigrator()?.loadPreviousSaveForGame(game, directoriesManager)
                         val resolved = desmumeMigrationHandler.resolveSaveData(game, systemCoreConfig.coreID, data)
                         resolved

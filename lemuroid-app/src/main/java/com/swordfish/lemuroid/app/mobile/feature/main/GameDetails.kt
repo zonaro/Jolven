@@ -1,6 +1,7 @@
 package com.swordfish.lemuroid.app.mobile.feature.main
 
 import android.net.Uri
+import com.swordfish.lemuroid.lib.game.LocalCable
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.clickable
@@ -218,6 +219,22 @@ internal fun GameDetails(game: Game, library: LemuroidLibrary, close: () -> Unit
             }
         }
     }
+    var partner by remember(game.id) { mutableStateOf(LocalCable.label(context, game)) }
+    fun selectPartner(uri: Uri?) = runTask {
+        withContext(Dispatchers.IO) {
+            val bytes = uri?.let {
+                val out = java.io.ByteArrayOutputStream()
+                requireNotNull(context.contentResolver.openInputStream(it)).use { stream -> stream.copyLimited(out, 8388608L) }
+                out.toByteArray()
+            }
+            LocalCable.select(context, game, bytes)
+        }
+        partner = LocalCable.label(context, game)
+    }
+    val pickPartner = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) selectPartner(uri) }
+
     fun loadAwards(id: Int) = runTask {
         progress = null
         progress = withContext(Dispatchers.IO) { AwardClient(context).progress(id) }
@@ -394,6 +411,12 @@ internal fun GameDetails(game: Game, library: LemuroidLibrary, close: () -> Unit
                                                 corePrefs.edit().putString(storeKey, core).apply()
                                             }.show()
                                     }) { Text("Núcleo • " + labels[index]) }
+                                    if (core == "tgbdual") {
+                                        Text("Link Cable local · use dois controles. A dupla tem um save próprio, separado das partidas individuais.")
+                                        Text("Jogador 2 · " + (partner ?: "Mesma ROM"))
+                                        TextButton(enabled = !busy, onClick = { pickPartner.launch(arrayOf("*/*")) }) { Text("Escolher ROM GB/GBC") }
+                                        if (partner != null) TextButton(enabled = !busy, onClick = { selectPartner(null) }) { Text("Usar a mesma ROM") }
+                                    }
                                 }
                                 Box(Modifier.fillMaxWidth().height(230.dp)) {
                                     val bg = backgroundUrl(game)

@@ -125,3 +125,16 @@ androidComponents {
 dependencies {
     implementation(kotlin(deps.libs.kotlin.stdlib))
 }
+
+
+val linkOutput = layout.buildDirectory.dir("generated/linkJni")
+val ndkDir = androidComponents.sdkComponents.ndkDirectory
+val buildLink by tasks.registering(Exec::class) {
+    inputs.files("build-link.sh", "link.py")
+    outputs.dir(linkOutput)
+    doFirst {
+        commandLine("bash", file("build-link.sh"), ndkDir.get().asFile.absolutePath, linkOutput.get().asFile.absolutePath)
+    }
+}
+android.sourceSets.getByName("main").jniLibs.srcDir(linkOutput)
+tasks.named("preBuild").configure { dependsOn(buildLink) }

@@ -507,6 +507,16 @@ data class GameSystem(
                                     0 to arrayListOf(ControllerConfigs.GB),
                                 ),
                         ),
+                        SystemCoreConfig(
+                            CoreID.TGBDUAL,
+                            controllerConfigs = hashMapOf(
+                                0 to arrayListOf(ControllerConfigs.GB),
+                                1 to arrayListOf(ControllerConfigs.GB),
+                            ),
+                            defaultSettings = listOf(CoreVariable("tgbdual_gblink_enable", "enabled")),
+                            statesSupported = false,
+                            supportedOnlyArchitectures = setOf("arm64-v8a", "x86_64"),
+                        ),
                     ),
                     uniqueExtensions = listOf("gb"),
                 ),
@@ -570,6 +580,16 @@ data class GameSystem(
                                 hashMapOf(
                                     0 to arrayListOf(ControllerConfigs.GB),
                                 ),
+                        ),
+                        SystemCoreConfig(
+                            CoreID.TGBDUAL,
+                            controllerConfigs = hashMapOf(
+                                0 to arrayListOf(ControllerConfigs.GB),
+                                1 to arrayListOf(ControllerConfigs.GB),
+                            ),
+                            defaultSettings = listOf(CoreVariable("tgbdual_gblink_enable", "enabled")),
+                            statesSupported = false,
+                            supportedOnlyArchitectures = setOf("arm64-v8a", "x86_64"),
                         ),
                     ),
                     uniqueExtensions = listOf("gbc"),

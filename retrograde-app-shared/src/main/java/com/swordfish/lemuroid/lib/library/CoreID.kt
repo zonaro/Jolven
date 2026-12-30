@@ -36,6 +36,7 @@ enum class CoreID(
         "Genesis Plus GX",
         "libgenesis_plus_gx_libretro_android.so",
     ),
+    TGBDUAL("tgbdual", "TGB Dual · Link Cable (2 jogadores)", "libtgbdual_libretro_android.so"),
     GAMBATTE(
         "gambatte",
         "Gambatte",

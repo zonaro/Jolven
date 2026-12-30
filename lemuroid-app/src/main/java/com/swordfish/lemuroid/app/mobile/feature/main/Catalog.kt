@@ -246,7 +246,7 @@ internal val achievementSystems = mapOf(
     "nes" to 7, "pce" to 8, "scd" to 9, "sms" to 11, "psx" to 12, "lynx" to 13,
     "ngp" to 14, "ngc" to 14, "gg" to 15, "gcn" to 16, "atari7800" to 51,
     "nds" to 18, "ps2" to 21, "atari2600" to 25, "saturn" to 39, "psp" to 41,
-    "ws" to 53, "wsc" to 53, "fbneo" to 27, "mame2003plus" to 27, "dreamcast" to 40,
+    "ws" to 53, "wsc" to 53, "fbneo" to 27, "mame2003plus" to 27, "dc" to 40,
 )
 
 internal class AwardClient(private val context: Context) {
