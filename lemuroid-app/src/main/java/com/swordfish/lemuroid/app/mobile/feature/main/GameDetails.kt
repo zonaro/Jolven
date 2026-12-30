@@ -330,6 +330,21 @@ internal fun GameDetails(game: Game, library: LemuroidLibrary, close: () -> Unit
                         } else {
                             item {
                                 Text(game.systemId + " · " + game.fileName)
+                                val cores = com.swordfish.lemuroid.lib.library.GameSystem.findById(game.systemId).systemCoreConfigs
+                                if (cores.size > 1) {
+                                    val corePrefs = remember { context.getSharedPreferences("core-per-game", 0) }
+                                    var core by remember(storeKey) { mutableStateOf(corePrefs.getString(storeKey, null)) }
+                                    val labels = listOf("Padrão da plataforma") + cores.map { it.coreID.coreDisplayName }
+                                    val index = cores.indexOfFirst { it.coreID.coreName == core } + 1
+                                    TextButton(onClick = {
+                                        android.app.AlertDialog.Builder(context)
+                                            .setTitle("Núcleo deste jogo • estados podem ser incompatíveis")
+                                            .setItems(labels.toTypedArray()) { _, selectedIndex ->
+                                                core = cores.getOrNull(selectedIndex - 1)?.coreID?.coreName
+                                                corePrefs.edit().putString(storeKey, core).apply()
+                                            }.show()
+                                    }) { Text("Núcleo • " + labels[index]) }
+                                }
                                 Box(Modifier.fillMaxWidth().height(230.dp)) {
                                     val bg = backgroundUrl(game)
                                     if (bg != null) AsyncImage(
