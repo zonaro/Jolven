@@ -259,6 +259,7 @@ internal fun GameDetails(game: Game, library: LemuroidLibrary, close: () -> Unit
                     TextButton(onClick = { page = "search"; search() }, enabled = !busy) { Text("Buscar dados") }
                     TextButton(onClick = { web = "https://www.google.com/search?tbm=isch&q=" + Uri.encode(query + " box art") }) { Text("Capa na web") }
                     TextButton(onClick = { settings = true }) { Text("Fontes") }
+                    ExportIpsCopy(game)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(fields["title"].orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, maxLines = 2)

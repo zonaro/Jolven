@@ -169,6 +169,9 @@ class MainActivity :
         }
     }
 
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean =
+        com.swordfish.lemuroid.app.mobile.feature.library.LibraryPageKeys.handle(event) || super.dispatchKeyEvent(event)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
             SystemBarStyle.dark(Color.TRANSPARENT),

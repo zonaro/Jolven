@@ -3,6 +3,10 @@ package com.swordfish.lemuroid.app.mobile.feature.home
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import com.swordfish.lemuroid.app.shared.home.HomeDynamicRows
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +24,10 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.swordfish.lemuroid.app.mobile.feature.library.LibraryPageKeys
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
@@ -55,6 +63,19 @@ fun HomeScreen(
     val context = LocalContext.current
     val applicationContext = context.applicationContext
     val gridState = rememberLazyGridState()
+    val scope = rememberCoroutineScope()
+    DisposableEffect(gridState) {
+        val turn: (Int) -> Unit = { direction ->
+            val count = gridState.layoutInfo.totalItemsCount
+            val step = gridState.layoutInfo.visibleItemsInfo.size.coerceAtLeast(1)
+            if (count > 0) {
+                val target = (gridState.firstVisibleItemIndex + direction * step).coerceIn(0, count - 1)
+                scope.launch { gridState.scrollToItem(target) }
+            }
+        }
+        LibraryPageKeys.attach(turn)
+        onDispose { LibraryPageKeys.detach(turn) }
+    }
 
     LaunchedEffect(viewModel, gridState) {
         viewModel.gameLaunches.collect { gridState.scrollToItem(0) }
@@ -92,6 +113,8 @@ fun HomeScreen(
                         .fillMaxSize()
                         .padding(paddingValues),
                 state = state.value,
+                discovery = viewModel.discovery.collectAsState(emptyList()).value,
+                suggestions = viewModel.suggestions.collectAsState(emptyList()).value,
                 gridState = gridState,
                 games = viewModel.games.collectAsLazyPagingItems(),
                 onGameClicked = onGameClick,
@@ -109,6 +132,8 @@ private fun HomeScreenContent(
     modifier: Modifier,
     state: HomeViewModel.UIState,
     gridState: LazyGridState,
+    discovery: List<Game>,
+    suggestions: List<HomeDynamicRows.Row>,
     games: LazyPagingItems<Game>,
     onGameClicked: (Game) -> Unit,
     onGameLongClick: (Game) -> Unit,
@@ -171,6 +196,16 @@ private fun HomeScreenContent(
                     actionId = R.string.home_notification_change_core_action,
                     onAction = onOpenCoreSelection,
                 )
+            }
+        }
+        if (discovery.isNotEmpty()) {
+            item(key = "discovery", span = { GridItemSpan(maxLineSpan) }) {
+                SuggestionRow("Descobrir", discovery, onGameClicked, onGameLongClick)
+            }
+        }
+        for (row in suggestions) {
+            item(key = row.key, span = { GridItemSpan(maxLineSpan) }) {
+                SuggestionRow(row.title.resolve(LocalContext.current), row.games, onGameClicked, onGameLongClick)
             }
         }
         games(games) { game ->
@@ -252,6 +287,28 @@ private fun HomeNotification(
                 onClick = onAction,
             ) {
                 Text(stringResource(id = actionId))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SuggestionRow(
+    title: String,
+    games: List<Game>,
+    play: (Game) -> Unit,
+    details: (Game) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(games, key = { it.id }) { game ->
+                LemuroidGameCard(
+                    modifier = Modifier.width(124.dp),
+                    game = game,
+                    onClick = { play(game) },
+                    onLongClick = { details(game) },
+                )
             }
         }
     }

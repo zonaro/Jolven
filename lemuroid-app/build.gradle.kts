@@ -20,6 +20,8 @@ android {
     defaultConfig {
         if (!providers.gradleProperty("legacy32").isPresent) {
             ndk { abiFilters += setOf("arm64-v8a", "x86_64") }
+        } else {
+            ndk { abiFilters += setOf("armeabi-v7a", "x86") }
         }
         versionCode = 258
         versionName = "1.18.0" // Always remember to update Cores Tag!
