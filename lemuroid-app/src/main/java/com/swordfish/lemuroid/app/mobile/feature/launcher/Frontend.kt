@@ -49,7 +49,7 @@ data class LauncherState(
     val isEmpty get() = blocks.isEmpty()
     val selectedBlock get() = blocks.getOrNull(selected)
     fun wallpaperOf(block: LauncherBlock?) = backgrounds[block?.key]
-    fun artOf(block: LauncherBlock?): ArtRef? = null
+    fun artOf(block: LauncherBlock?) = backgrounds["art." + block?.key]
 }
 
 private fun Context.frontend() = getSharedPreferences("frontend", Context.MODE_PRIVATE)
@@ -119,7 +119,12 @@ fun Frontend(
         }.onFailure { android.widget.Toast.makeText(context, "Não foi possível salvar o fundo", 0).show() }
     }
     val backgrounds = remember(blocks, revision) {
-        blocks.mapNotNull { b -> prefs.getString("bg." + b.key, null)?.let { b.key to ArtRef(it) } }.toMap()
+        buildMap {
+            for (b in blocks) {
+                prefs.getString("bg." + b.key, null)?.let { put(b.key, ArtRef(it)) }
+                prefs.getString("art." + b.key, null)?.let { put("art." + b.key, ArtRef(it)) }
+            }
+        }
     }
     val state = LauncherState(blocks, selected, open, position,
         LauncherPalette.parse(prefs.getString("palette", null)), tick, gamepad, scanning, backgrounds)
@@ -159,6 +164,14 @@ fun Frontend(
                 target = "bg." + block.key
                 picker.launch(arrayOf("image/*"))
             }) { Text("Fundo") }
+            if (block != null && theme == ArtflixTheme) TextButton(onClick = {
+                target = "art." + block.key
+                picker.launch(arrayOf("image/*"))
+            }) { Text("Arte do console") }
+            if (block != null && backgrounds.containsKey("art." + block.key)) TextButton(onClick = {
+                prefs.edit().remove("art." + block.key).apply()
+                revision++
+            }) { Text("Remover arte") }
             if (block != null && backgrounds.containsKey(block.key)) TextButton(onClick = {
                 prefs.edit().remove("bg." + block.key).apply()
                 revision++

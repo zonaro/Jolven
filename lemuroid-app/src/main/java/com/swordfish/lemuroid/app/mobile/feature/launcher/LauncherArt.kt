@@ -22,6 +22,7 @@ object LauncherArt {
      * no ★ Favoritos, a arte dos Favoritos).
      */
     fun bigArt(url: String?): List<String> {
+        if (url?.contains("/cartridge-java-icones/") == true) return emptyList()
         return listOfNotNull(title(url), cover(url)).distinct()
     }
 
