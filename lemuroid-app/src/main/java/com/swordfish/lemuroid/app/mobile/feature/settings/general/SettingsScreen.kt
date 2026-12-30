@@ -83,6 +83,9 @@ private fun SettingsScreenContent(
     }
     LemuroidSettingsPage(modifier = modifier) {
         LemuroidSettingsGroup {
+            com.swordfish.lemuroid.app.mobile.feature.launcher.FrontendSelector()
+        }
+        LemuroidSettingsGroup {
             LemuroidSettingsMenuLink(
                 title = { Text("Fontes de jogos e capas") },
                 subtitle = { Text("IGDB, TheGamesDB e SteamGridDB") },

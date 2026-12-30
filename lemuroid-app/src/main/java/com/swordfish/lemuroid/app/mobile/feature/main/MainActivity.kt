@@ -298,6 +298,13 @@ class MainActivity :
                 ) {
                     composable(MainRoute.HOME) {
                         androidx.activity.compose.BackHandler(enabled = intent.hasCategory(Intent.CATEGORY_HOME)) {}
+                        com.swordfish.lemuroid.app.mobile.feature.launcher.Frontend(
+                            retrogradeDb, scanInProgress, onGameClick, onGameLongClick, onGameFavoriteToggle,
+                            settings = { navController.navigateToRoute(MainRoute.SETTINGS) },
+                            search = { navController.navigateToRoute(MainRoute.SEARCH) },
+                            androidGames = { navController.navigateToRoute(MainRoute.ANDROID) },
+                            apps = { navController.navigateToRoute(MainRoute.APPS) },
+                        ) {
                         HomeScreen(
                             navController = navController,
                             commonActions = commonActions,
@@ -315,6 +322,7 @@ class MainActivity :
                             onGameLongClick = onGameLongClick,
                             onOpenCoreSelection = { navController.navigateToRoute(MainRoute.SETTINGS_CORES_SELECTION) },
                         )
+                    }
                     }
                     composable(MainRoute.FAVORITES) {
                         FavoritesScreen(
