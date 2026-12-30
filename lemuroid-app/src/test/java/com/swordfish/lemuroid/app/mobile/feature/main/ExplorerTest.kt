@@ -3,9 +3,29 @@ package com.swordfish.lemuroid.app.mobile.feature.main
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExplorerTest {
+    private fun readTarName(name: String, type: Byte): String? {
+        val bytes = java.io.ByteArrayOutputStream()
+        org.apache.commons.compress.archivers.tar.TarArchiveOutputStream(java.util.zip.GZIPOutputStream(bytes)).use { out ->
+            out.putArchiveEntry(org.apache.commons.compress.archivers.tar.TarArchiveEntry(name, type))
+            out.closeArchiveEntry()
+        }
+        val decoded = decodeStream(bytes.toByteArray().inputStream(), "tgz")
+        return org.apache.commons.compress.archivers.tar.TarArchiveInputStream(decoded).use {
+            tarPath(requireNotNull(it.nextTarEntry))
+        }
+    }
+
+    @Test
+    fun compressedTarPaths() {
+        assertEquals("games/demo.gba", readTarName("./games/demo.gba", '0'.code.toByte()))
+        assertTrue(runCatching { readTarName("../escape", '0'.code.toByte()) }.isFailure)
+        assertTrue(runCatching { readTarName("link", '2'.code.toByte()) }.isFailure)
+    }
+
     @Test
     fun conflictKeepsBoth() {
         assertEquals("Mario (2).gba", availableName("Mario.gba", setOf("mario.gba", "mario (1).gba")))

@@ -9,6 +9,23 @@ import java.util.zip.*
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.coroutineContext
 
+internal fun decodeStream(source: InputStream, ext: String): InputStream = when (ext) {
+    "tar" -> source
+    "gz", "gzip", "tgz" -> GZIPInputStream(source)
+    "xz", "txz" -> org.tukaani.xz.XZInputStream(source, 65536)
+    "bz2", "tbz2" -> org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream(source, true)
+    else -> error("Formato desconhecido")
+}
+
+internal fun tarPath(entry: org.apache.commons.compress.archivers.tar.TarArchiveEntry): String? {
+    require(entry.isCheckSumOK && !entry.isSparse && !entry.isLink && !entry.isSymbolicLink &&
+        !entry.isBlockDevice && !entry.isCharacterDevice && !entry.isFIFO && (entry.isDirectory || entry.isFile)
+    ) { "Tipo de entrada TAR inválido ou não suportado" }
+    val name = entry.name.removePrefix("./")
+    if (entry.isDirectory && name in listOf("", ".")) return null
+    return requireNotNull(ArchiveEntryPathPolicy.normalizeEntryName(name)) { "Caminho TAR inválido" }
+}
+
 internal data class ExplorerEntry(
     val doc: DocumentFile,
     val name: String,
@@ -173,12 +190,7 @@ internal class ExplorerFiles(private val resolver: ContentResolver) {
         val target = create(parent, name, false)
         try {
             input(item.doc).buffered().use { source ->
-                val decoded = when (item.ext) {
-                    "gz", "gzip", "tgz" -> GZIPInputStream(source)
-                    "xz", "txz" -> org.tukaani.xz.XZInputStream(source, 65536)
-                    "bz2", "tbz2" -> org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream(source, true)
-                    else -> error("Formato desconhecido")
-                }
+                val decoded = decodeStream(source, item.ext)
                 decoded.use { stream ->
                     output(target).buffered().use { out ->
                         val buffer = ByteArray(65536)
@@ -205,41 +217,57 @@ internal class ExplorerFiles(private val resolver: ContentResolver) {
         val dirs = mutableMapOf("" to root)
         val budget = ArchiveExtractionBudget()
         try {
-            ZipInputStream(input(item.doc).buffered()).use { zip ->
-                val bytes = ByteArray(65536)
-                var entries = 0
-                while (true) {
-                    val e = zip.nextEntry ?: break
-                    val path = requireNotNull(ArchiveEntryPathPolicy.normalizeEntryName(e.name)) { "Caminho ZIP inválido" }
-                    val size = e.size
-                    budget.register(path, size)
-                    entries++
-                    var current = root
-                    var key = ""
-                    val parts = path.split('/')
-                    for (part in parts.dropLast(if (e.isDirectory) 0 else 1)) {
-                        key += "/$part"
-                        current = dirs.getOrPut(key) { create(current, part, true) }
+            val bytes = ByteArray(65536)
+            var entries = 0
+            suspend fun extract(stream: InputStream, path: String, size: Long, directory: Boolean) {
+                budget.register(path, size)
+                entries++
+                var current = root
+                var key = ""
+                val parts = path.split('/')
+                for (part in parts.dropLast(if (directory) 0 else 1)) {
+                    key += "/$part"
+                    current = dirs.getOrPut(key) { create(current, part, true) }
+                }
+                require(!directory || stream.read() == -1)
+                if (!directory) {
+                    val file = create(current, parts.last(), false)
+                    output(file).use { out ->
+                        var total = 0L
+                        while (true) {
+                            coroutineContext.ensureActive()
+                            val n = stream.read(bytes)
+                            if (n < 0) break
+                            total += n
+                            budget.consume(path, total, size, n)
+                            out.write(bytes, 0, n)
+                        }
+                        budget.finish(path, total, size)
                     }
-                    require(!e.isDirectory || zip.read() == -1)
-                    if (!e.isDirectory) {
-                        val file = create(current, parts.last(), false)
-                        output(file).use { out ->
-                            var total = 0L
-                            while (true) {
-                                coroutineContext.ensureActive()
-                                val n = zip.read(bytes)
-                                if (n < 0) break
-                                total += n
-                                budget.consume(path, total, size, n)
-                                out.write(bytes, 0, n)
-                            }
-                            budget.finish(path, total, size)
+                }
+            }
+
+            input(item.doc).buffered().use { source ->
+                if (item.ext == "zip") {
+                    ZipInputStream(source).use { zip ->
+                        while (true) {
+                            val e = zip.nextEntry ?: break
+                            val path = requireNotNull(ArchiveEntryPathPolicy.normalizeEntryName(e.name)) { "Caminho ZIP inválido" }
+                            extract(zip, path, e.size, e.isDirectory)
+                            zip.closeEntry()
                         }
                     }
-                    zip.closeEntry()
+                } else {
+                    org.apache.commons.compress.archivers.tar.TarArchiveInputStream(decodeStream(source, item.ext)).use { tar ->
+                        while (true) {
+                            coroutineContext.ensureActive()
+                            val e = tar.nextTarEntry ?: break
+                            val path = tarPath(e) ?: continue
+                            extract(tar, path, e.size, e.isDirectory)
+                        }
+                    }
                 }
-                check(entries > 0) { "ZIP vazio ou inválido" }
+                check(entries > 0) { "Arquivo vazio ou inválido" }
             }
         } catch (e: Exception) {
             root.delete()

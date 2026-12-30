@@ -392,6 +392,9 @@ class ExplorerActivity : ImportActivity() {
         if (!item.folder) {
             actions += listOf("Mover", "Compartilhar", "Salvar como…", "Importar ROM ou patch", "Texto", "Hexadecimal", "SHA-256")
             if (item.ext == "zip") actions += "Extrair ZIP"
+            if (item.ext in listOf("tar", "tgz", "txz", "tbz2") ||
+                item.name.substringBeforeLast('.').endsWith(".tar", true) && item.ext in listOf("gz", "gzip", "xz", "bz2")
+            ) actions += "Extrair TAR"
             if (item.ext in listOf("gz", "gzip", "tgz", "xz", "txz", "bz2", "tbz2")) actions += "Descompactar"
         }
         actions += listOf("Compactar ZIP", "Excluir")
@@ -452,7 +455,7 @@ class ExplorerActivity : ImportActivity() {
                         runFiles { fs.decompress(item, parent, name) }
                     }
                 }
-                "Extrair ZIP" -> prompt("Extrair em nova pasta", item.name.substringBeforeLast('.')) {
+                "Extrair ZIP", "Extrair TAR" -> prompt("Extrair em nova pasta", item.name.substringBeforeLast('.').removeSuffix(".tar")) {
                     runFiles { fs.unzip(item, parent, it) }
                 }
                 "Compactar ZIP" -> archive(listOf(item))
