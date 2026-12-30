@@ -77,7 +77,18 @@ private fun SettingsScreenContent(
             .collectAsState(false)
             .value
 
+    val showSources = remember { mutableStateOf(false) }
+    if (showSources.value) {
+        com.swordfish.lemuroid.app.mobile.feature.main.ProviderSettings { showSources.value = false }
+    }
     LemuroidSettingsPage(modifier = modifier) {
+        LemuroidSettingsGroup {
+            LemuroidSettingsMenuLink(
+                title = { Text("Fontes de jogos e capas") },
+                subtitle = { Text("IGDB, TheGamesDB e SteamGridDB") },
+                onClick = { showSources.value = true },
+            )
+        }
         RomsSettings(
             state = state,
             onChangeFolder = { viewModel.changeLocalStorageFolder() },

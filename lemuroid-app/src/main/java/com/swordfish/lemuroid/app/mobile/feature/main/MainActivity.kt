@@ -494,7 +494,12 @@ class MainActivity :
             }
         }
 
+        val details = remember { mutableStateOf<Game?>(null) }
+        details.value?.let { game ->
+            GameDetails(game, lemuroidLibrary, { details.value = null }) { gameInteractor.onGamePlay(game) }
+        }
         MainGameContextActions(
+            onDetails = { details.value = it },
             selectedGameState = selectedGameState,
             shortcutSupported = gameInteractor.supportShortcuts(),
             onGamePlay = { gameInteractor.onGamePlay(it) },
