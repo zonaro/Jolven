@@ -136,5 +136,5 @@ val buildLink by tasks.registering(Exec::class) {
         commandLine("bash", file("build-link.sh"), ndkDir.get().asFile.absolutePath, linkOutput.get().asFile.absolutePath)
     }
 }
-android.sourceSets.getByName("main").jniLibs.srcDir(linkOutput)
+android.sourceSets.getByName("main").jniLibs.srcDir(linkOutput.get().asFile)
 tasks.named("preBuild").configure { dependsOn(buildLink) }
