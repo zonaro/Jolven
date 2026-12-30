@@ -19,7 +19,7 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.net.ssl.HttpsURLConnection
 
 internal val providers = listOf("IGDB", "TheGamesDB", "SteamGridDB")
-internal val keyNames = listOf("IGDB · Client ID", "IGDB · Client Secret", "TheGamesDB · API key", "SteamGridDB · API key", "RetroAchievements · usuário", "RetroAchievements · Web API key")
+internal val keyNames = listOf("IGDB · Client ID", "IGDB · Client Secret", "TheGamesDB · API key", "SteamGridDB · API key", "RetroAchievements · usuário", "RetroAchievements · Web API key", "RetroAchievements · token de login do emulador")
 
 internal class CatalogKeys(context: Context) {
     private val file = AtomicFile(File(context.noBackupFilesDir, "catalog-keys.bin"))

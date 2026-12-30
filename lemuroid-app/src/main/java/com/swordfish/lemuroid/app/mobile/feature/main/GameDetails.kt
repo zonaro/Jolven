@@ -312,7 +312,7 @@ internal fun GameDetails(game: Game, library: LemuroidLibrary, close: () -> Unit
                         if (page == "awards") {
                             item {
                                 Text("RetroAchievements · progresso da conta", style = MaterialTheme.typography.titleMedium)
-                                Text("Consulta as conquistas registradas no site. Esta versão ainda não envia desbloqueios.")
+                                Text("Progresso registrado no site. Para desbloquear durante a partida, configure o token de login e ative o motor Alpha nos detalhes.")
                                 OutlinedTextField(raSearch, { raSearch = it }, label = { Text("Filtrar por nome") }, singleLine = true)
                                 TextButton(enabled = !busy, onClick = { findAwards() }) { Text("Listar jogos da plataforma") }
                                 OutlinedTextField(raId, { raId = it.filter(Char::isDigit).take(9) }, label = { Text("ID do jogo") }, singleLine = true)
@@ -397,6 +397,22 @@ internal fun GameDetails(game: Game, library: LemuroidLibrary, close: () -> Unit
                         } else {
                             item {
                                 Text(game.systemId + " · " + game.fileName)
+                                val engines = remember { context.getSharedPreferences("alternate-engine", 0) }
+                                var vk by remember(storeKey) { mutableStateOf(engines.getBoolean("vk:$storeKey", false)) }
+                                var awards by remember(storeKey) { mutableStateOf(engines.getBoolean("awards:$storeKey", false)) }
+                                if (game.systemId in listOf("psp", "dc", "gcn", "wii", "n64")) {
+                                    FilterChip(selected = vk, onClick = {
+                                        vk = !vk
+                                        engines.edit().putBoolean("vk:$storeKey", vk).apply()
+                                    }, label = { Text("Vulkan · Alpha experimental") })
+                                }
+                                if (game.systemId in achievementSystems) {
+                                    FilterChip(selected = awards, onClick = {
+                                        awards = !awards
+                                        engines.edit().putBoolean("awards:$storeKey", awards).apply()
+                                    }, label = { Text("RetroAchievements em partida · Alpha") })
+                                }
+                                if (vk || awards) Text("Motor Alpha · use controle físico. Salva a memória do cartucho, sem estados rápidos, netplay ou Link Cable. Desative as duas opções para voltar ao motor padrão.")
                                 val cores = com.swordfish.lemuroid.lib.library.GameSystem.findById(game.systemId).systemCoreConfigs
                                 if (cores.size > 1) {
                                     val corePrefs = remember { context.getSharedPreferences("core-per-game", 0) }
