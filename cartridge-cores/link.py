@@ -61,3 +61,11 @@ prepend('void *retro_get_memory_data(unsigned id)', """
     }""")
 prepend('size_t retro_get_memory_size(unsigned id)', '    if (id == RETRO_MEMORY_SAVE_RAM) return combined.size();')
 path.write_text(source)
+
+# Derive the fractional audio sample count from the serialized RTC cycles.
+# A process-local accumulator drifts when a guest joins on a different frame.
+renderer = path.with_name("dmy_renderer.cpp")
+code = renderer.read_text()
+old = "static uint64_t s_audio_accum_cycles = 0;"
+assert code.count(old) == 1
+renderer.write_text(code.replace(old, "uint64_t s_audio_accum_cycles = ((uint64_t)rtc_cycle_accum * AUDIO_SAMPLE_RATE) % GB_CLOCKS_PER_SECOND;"))
