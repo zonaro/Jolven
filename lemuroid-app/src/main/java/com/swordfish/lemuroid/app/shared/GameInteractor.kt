@@ -19,6 +19,8 @@ class GameInteractor(
     private val gameLauncher: GameLauncher,
     private val onGameLaunched: () -> Unit = {},
 ) {
+    fun tvHost() = activity.activity() as? com.swordfish.lemuroid.app.tv.main.MainTVActivity
+
     fun onGamePlay(game: Game) {
         if (!ensureNotBusy()) {
             return
