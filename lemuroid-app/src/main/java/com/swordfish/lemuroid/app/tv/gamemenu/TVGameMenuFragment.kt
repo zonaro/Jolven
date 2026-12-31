@@ -44,7 +44,7 @@ class TVGameMenuFragment(
         setPreferencesFromResource(R.xml.tv_game_settings, rootKey)
         if (CartridgeNetplay.isSupported(game) && SessionTools.currentCode.isEmpty()) {
             preferenceScreen.addPreference(Preference(requireContext()).apply {
-                title = if (CartridgeNetplay.isCable(game)) "Link Cable · LAN" else getString(R.string.cartridge_netplay_title)
+                title = if (CartridgeNetplay.isCable(game)) "Link Cable · Rede" else getString(R.string.cartridge_netplay_title)
                 summary = if (CartridgeNetplay.isCable(game)) "Mesma dupla na mesma ordem · " + CartridgeNetplay.gameId(game).removePrefix("tgb2/").take(12) else null
                 setOnPreferenceClickListener {
                     showNetwork()
@@ -57,11 +57,15 @@ class TVGameMenuFragment(
     private fun showNetwork() {
         val host = requireActivity()
         val active = CartridgeNetplay.status.value.active
-        val options = if (active) arrayOf("Desconectar") else arrayOf("Criar partida na LAN", "Entrar por IPv4")
-        android.app.AlertDialog.Builder(host).setTitle("Rede local de confiança · só o anfitrião salva")
+        val options = if (active) arrayOf("Desconectar") else arrayOf("Criar partida na LAN", "Entrar por IPv4", "Internet · convite")
+        android.app.AlertDialog.Builder(host).setTitle("Jogo em rede · só o anfitrião salva")
             .setItems(options) { _, index ->
                 when {
                     active -> { CartridgeNetplay.leave(); host.finish() }
+                    index == 2 -> {
+                        SessionTools.clear()
+                        com.swordfish.lemuroid.app.shared.game.netplay.onlineDialog(host, game) { host.finish() }
+                    }
                     index == 0 -> { SessionTools.clear(); CartridgeNetplay.host(host, game); host.finish() }
                     else -> {
                         val input = android.widget.EditText(host).apply {

@@ -1,7 +1,7 @@
 name: Android Home debug
 on:
   push:
-    branches: [feature/android-home, feature/fork-integrations, feature/link-tv-skins, master]
+    branches: [feature/android-home, feature/fork-integrations, feature/link-tv-skins, feature/remote-skins, master]
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,6 +14,12 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
+      - name: Test private TLS relay
+        working-directory: relay
+        run: |
+          openssl req -x509 -nodes -newkey rsa:2048 -keyout test.key -out test.pem -days 1 -subj '/CN=localhost' -addext 'subjectAltName=DNS:localhost'
+          timeout 20 python3 test_server.py
+          rm test.key test.pem
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
