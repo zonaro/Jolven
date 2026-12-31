@@ -157,6 +157,10 @@ Em **Arquivos → Locais**, abra uma pasta, armazenamento USB ou provedor do And
 
 A rede local não cifra o tráfego. Não exponha a porta LAN à internet. A sala pela internet usa um retransmissor privado, sem serviço público incluído. O servidor pode ler o tráfego e o convidado recebe o estado da partida. Use somente com pessoas de confiança.
 
+## Atualizações automáticas
+
+Cada push na `master` inicia o [build do APK](https://github.com/zonaro/Jolven/actions/workflows/android-home.yml). Depois dos testes e da verificação da assinatura, o GitHub publica uma [versão de teste](https://github.com/zonaro/Jolven/releases/latest) com o APK, Ocean, Orbit e os hashes SHA-256. A versão Android cresce com o número da execução. O site e o Obtainium usam esse mesmo canal. Para publicar manualmente, execute **Jolven APK** em `master` com **Publish tested APK** marcado.
+
 ## Compilação
 
 Use JDK 17, Android SDK, NDK 26.1.10909125 e CMake 3.22.1. Reserve espaço para os submódulos e as bibliotecas nativas. A automação de [build Android](.github/workflows/android-home.yml) lista as etapas e verifica o pacote, o nome e as duas arquiteturas.

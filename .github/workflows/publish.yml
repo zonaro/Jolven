@@ -1,61 +1,53 @@
-name: Publish
-
+name: Publish Jolven
 on:
-  push:
-    tags:
-      - "*"
-
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+permissions:
+  contents: write
 jobs:
-
-  build:
-    name: Build APK
+  release:
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
-
+    concurrency: jolven-release
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v4
         with:
-          submodules: recursive
-
-      - name: set up JDK 17
-        uses: actions/setup-java@v4
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
         with:
-          java-version: '17'
-          distribution: 'temurin'
-          cache: gradle
-
-      - name: Create release keystore
+          name: jolven-debug
+          path: apk
+      - name: Assemble downloads
         run: |
-          echo "${{ secrets.RELEASE_KEYSTORE }}" > release.keystore.asc
-          gpg -d --passphrase "${{ secrets.RELEASE_KEYSTORE_PASSPHRASE }}" --batch release.keystore.asc > release.jks
-
-      - uses: ./.github/actions/libretrodroid
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
-
-      - name: Run Assemble Artifact
-        run: ./gradlew assembleFreeDynamic
-
-      - name: Upload Artifact
-        uses: actions/upload-artifact@v3.1.0
-        with:
-          name: apk
-          path: lemuroid-app/build/outputs/apk/freeDynamic/release/lemuroid-app-free-dynamic-release.apk
-
-  publish_apk:
-    name: Publish APK on Github
-    needs: [ build ]
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Download Artifact
-        uses: actions/download-artifact@v3.0.0
-        with:
-          name: apk
-
-      - name: Create pre-release
-        uses: "marvinpinto/action-automatic-releases@latest"
-        with:
-          repo_token: "${{ secrets.GITHUB_TOKEN }}"
-          prerelease: true
-          title: "Pre-release"
-          files: lemuroid-app-free-dynamic-release.apk
+          cp apk/*.apk Jolven.apk
+          cp docs/skins/ocean.json Ocean.json
+          jq -e '.version == 1' Ocean.json
+          base64 -d docs/skins/orbit.zip.b64 > Orbit.zip
+          unzip -tq Orbit.zip
+          sha256sum Jolven.apk Ocean.json Orbit.zip > SHA256SUMS.txt
+      - name: Publish tested APK and verify release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          if [[ "$latest" =~ -jolven\.([0-9]+)$ ]] && (( BASH_REMATCH[1] > GITHUB_RUN_NUMBER )); then
+            echo "Skipping superseded build ($latest)"
+            exit 0
+          fi
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" Jolven.apk Ocean.json Orbit.zip SHA256SUMS.txt \
+              --target "$GITHUB_SHA" --latest --title "Jolven $VERSION · Teste" \
+              --notes "Android 7+ · ARM64 e x86_64. APK de teste assinado com chave pública de desenvolvimento. Ocean.json é um preset de cores e Orbit.zip é um pacote de controles. [Manual](https://zonaro.github.io/Jolven/guia/) · [Alterações](https://github.com/$GITHUB_REPOSITORY/compare/$latest...$tag)"
+          fi
+          gh release view "$tag" --json targetCommitish,isDraft,assets | jq -e --arg sha "$GITHUB_SHA" '
+            .targetCommitish == $sha and (.isDraft | not) and
+            ([.assets[].name] | sort) == ["Jolven.apk","Ocean.json","Orbit.zip","SHA256SUMS.txt"]'
+          gh release download "$tag" --dir verified
+          (cd verified && sha256sum -c SHA256SUMS.txt)
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$tag"

@@ -1,4 +1,4 @@
-name: Android Home debug
+name: Jolven APK
 on:
   push:
     branches: [feature/android-home, feature/fork-integrations, feature/link-tv-skins, feature/remote-skins, master]
@@ -12,6 +12,8 @@ permissions:
   contents: read
 jobs:
   android:
+    outputs:
+      version: ${{ steps.verify.outputs.version }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -31,14 +33,21 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - uses: ./.github/actions/libretrodroid
-      - run: bash gradlew :lemuroid-app:assembleFreeDynamicDebug :lemuroid-app:testFreeDynamicDebugUnitTest --stacktrace
-      - name: Verify native engines and link core in APK
+      - run: bash gradlew -PjolvenBuild="$GITHUB_RUN_NUMBER" :lemuroid-app:assembleFreeDynamicDebug :lemuroid-app:testFreeDynamicDebugUnitTest --stacktrace
+      - name: Verify signature, version, package and engines
+        id: verify
         run: |
           apk=$(find lemuroid-app/build/outputs/apk/freeDynamic/debug -name '*.apk' -print -quit)
           aapt=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)
           "$aapt" dump badging "$apk" > "$RUNNER_TEMP/identity"
           grep -F "package: name='br.com.redclaw.jolven'" "$RUNNER_TEMP/identity"
           grep -F "application-label:'Jolven'" "$RUNNER_TEMP/identity"
+          "$(dirname "$aapt")/apksigner" verify --verbose --print-certs "$apk"
+          version=$(jq -er '.elements[0].versionName' "$(dirname "$apk")/output-metadata.json")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-jolven\.[0-9]+$ ]]
+          [[ "$version" == *"-jolven.$GITHUB_RUN_NUMBER" ]]
+          grep -F "versionCode='$((1000 + GITHUB_RUN_NUMBER))' versionName='$version'" "$RUNNER_TEMP/identity"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           unzip -tq "$apk"
           unzip -Z1 "$apk" > "$RUNNER_TEMP/files.txt"
           for arch in arm64-v8a x86_64; do
@@ -53,28 +62,10 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: github.ref == 'refs/heads/master' && (inputs.publish || github.event.head_commit.message == 'Ship Jolven test build 1.18.0 with relay discovery and downloadable controls')
     needs: android
-    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || inputs.publish)
     permissions:
       contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: jolven-debug
-          path: apk
-      - name: Assemble downloads
-        run: |
-          cp apk/*.apk Jolven.apk
-          cp docs/skins/ocean.json Ocean.json
-          base64 -d docs/skins/orbit.zip.b64 > Orbit.zip
-          unzip -tq Orbit.zip
-          sha256sum Jolven.apk Ocean.json Orbit.zip > SHA256SUMS.txt
-      - name: Publish verified build
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create v1.18.0-jolven.1 Jolven.apk Ocean.json Orbit.zip SHA256SUMS.txt --target "$GITHUB_SHA" --title 'Jolven 1.18.0 · Teste 1' --notes 'Versão de desenvolvimento assinada com chave de debug pública. Use apenas para testes. Android 7+, ARM64 ou x86_64. Importe Ocean.json nas cores dos controles e Orbit.zip como Overlay ZIP. O relay ainda depende da instalação do servidor.'
+    uses: ./.github/workflows/publish.yml
+    with:
+      version: ${{ needs.android.outputs.version }}

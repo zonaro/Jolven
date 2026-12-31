@@ -24,7 +24,8 @@ android {
         } else {
             ndk { abiFilters += setOf("armeabi-v7a", "x86") }
         }
-        versionCode = 259
+        val buildNumber = providers.gradleProperty("jolvenBuild").orNull?.toInt()
+        versionCode = buildNumber?.let { 1000 + it } ?: 259
         versionName = "1.18.0" // Always remember to update Cores Tag!
         applicationId = "br.com.redclaw.jolven"
     }
@@ -117,7 +118,7 @@ android {
             resValue("string", "lemuroid_name", "Jolven")
         }
         getByName("debug") {
-            versionNameSuffix = "-DEBUG"
+            versionNameSuffix = providers.gradleProperty("jolvenBuild").orNull?.let { "-jolven.$it" } ?: "-DEBUG"
             resValue("string", "lemuroid_name", "Jolven")
         }
     }
