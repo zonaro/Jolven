@@ -4,7 +4,7 @@
 
 Transforme a tela inicial do Android em uma biblioteca de jogos. Reúna ROMs e jogos instalados, escolha capas, aplique traduções em cópias e retome uma partida com o controle na mão. Você pode usar o Jolven só como emulador ou escolhê-lo como launcher e navegador padrão, de forma independente.
 
-**[Obter o APK de teste](https://github.com/zonaro/Jolven/actions/runs/53017589825/artifacts/18352420482)** · [Compilações recentes](https://github.com/zonaro/Jolven/actions/workflows/android-home.yml?query=branch%3Amaster) · [Relatar problema](https://github.com/zonaro/Jolven/issues)
+**[Baixar APK de teste](https://github.com/zonaro/Jolven/releases/latest/download/Jolven.apk)** · [Downloads e Obtainium](https://zonaro.github.io/Jolven/#downloads) · [Ocean](https://github.com/zonaro/Jolven/releases/latest/download/Ocean.json) · [Orbit](https://github.com/zonaro/Jolven/releases/latest/download/Orbit.zip) · [Relatar problema](https://github.com/zonaro/Jolven/issues)
 
 [Instalação](#instalação) · [Biblioteca](#biblioteca) · [Capas e dados](#capas-e-dados) · [Navegador](#navegador) · [Patches](#patches) · [Arquivos](#arquivos) · [Partidas](#partidas) · [Multijogador](#multijogador) · [Compilação](#compilação)
 
@@ -18,8 +18,8 @@ Transforme a tela inicial do Android em uma biblioteca de jogos. Reúna ROMs e j
 | Identificação | Jolven · `br.com.redclaw.jolven` · variante de teste Free Dynamic. |
 | Conteúdo | Use suas próprias ROMs, BIOS e arquivos de sistema. Alguns núcleos precisam de internet no primeiro uso. |
 
-1. Entre no GitHub e baixe o artefato **jolven-debug**. Se o link temporário expirar, abra uma execução concluída com sucesso na lista de compilações e procure **Artifacts**.
-2. Extraia o ZIP e abra o APK. Se solicitado, autorize a instalação dessa fonte no Android. Esta é uma compilação de desenvolvimento.
+1. Baixe o APK em Releases ou adicione o repositório https://github.com/zonaro/Jolven ao Obtainium.
+2. Abra o APK. Se solicitado, autorize a instalação dessa fonte no Android. Esta é uma compilação de desenvolvimento.
 3. Escolha a pasta que contém seus jogos e permita o acesso. Aguarde a indexação das subpastas. A estrutura por console ajuda a resolver extensões ambíguas.
 4. Abra um jogo. Se o núcleo pedir uma BIOS, confira a seção de BIOS nas configurações, coloque o arquivo correspondente na biblioteca e atualize o índice.
 
@@ -149,7 +149,7 @@ Em **Arquivos → Locais**, abra uma pasta, armazenamento USB ou provedor do And
 | --- | --- |
 | Mesmo aparelho | Conecte controles e atribua jogadores em um jogo compatível. |
 | Rede local | Use a mesma versão do app, núcleo e ROM. Crie uma sala no menu de pausa e entre no segundo dispositivo por descoberta ou IP. Use uma rede de confiança. |
-| Internet | Configure um [servidor TLS de confiança](relay/README.md). Informe o mesmo domínio e porta nos dois aparelhos. Envie o código de convite em privado. Ele expira em 180 segundos. |
+| Internet | O endereço padrão https://jolven.redclaw.com.br/relay depende da ativação do serviço. Configure um [servidor TLS de confiança](relay/README.md). Informe o mesmo domínio e porta nos dois aparelhos. Envie o código de convite em privado. Ele expira em 180 segundos. |
 | Link Cable GB/GBC | Escolha TGB Dual nos detalhes. Use a mesma ROM ou escolha uma segunda ROM descompactada. Alterne P1/P2 ou conecte dois controles. A dupla possui save separado. |
 | Link Cable em LAN | Abra as duas ROMs na mesma ordem nos dois aparelhos. Em pausa, escolha Link Cable e rede local. Use descoberta ou IPv4 do anfitrião na porta TCP 55435. |
 

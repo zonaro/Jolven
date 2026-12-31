@@ -2,7 +2,7 @@ name: Jolven Pages
 on:
   push:
     branches: [master]
-    paths: ['site/**', 'docs/jolven.svg', '.github/workflows/pages.yml']
+    paths: ['site/**', 'docs/jolven.svg', 'docs/skins/orbit.zip.b64', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +22,11 @@ jobs:
       - uses: actions/configure-pages@v5
         with:
           enablement: true
-      - run: cp docs/jolven.svg site/jolven.svg
+      - run: |
+          cp docs/jolven.svg site/jolven.svg
+          base64 -d docs/skins/orbit.zip.b64 > "$RUNNER_TEMP/Orbit.zip"
+          unzip -p "$RUNNER_TEMP/Orbit.zip" pad0.png > site/orbit.png
+          test -s site/orbit.png
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
