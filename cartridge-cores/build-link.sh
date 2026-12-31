@@ -12,6 +12,12 @@ if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
     g++ -std=c++17 -D__LIBRETRO__ -DFRONTEND_SUPPORTS_RGB565 -I. -Igb_core -Ilibretro \
         gb_core/*.cpp libretro/*.cpp "$here/link-test.cpp" -o probe
     ./probe
+    net="$here/../cartridge-libretrodroid/src"
+    g++ -std=c++17 -pthread -D__LIBRETRO__ -DFRONTEND_SUPPORTS_RGB565 -I. -Igb_core -Ilibretro -I"$net" \
+        gb_core/*.cpp libretro/*.cpp "$net/netplay.cpp" "$here/link-lan.cpp" -o lan
+    timeout 25 ./lan
+    g++ -std=c++17 -pthread -I"$net" "$net/netplay.cpp" "$net/../test/netplay_test.cpp" -o network
+    timeout 60 ./network
 fi
 sed -i 's|LOCAL_PATH := $(call my-dir)|LOCAL_PATH := $(abspath $(call my-dir))|' jni/Android.mk
 sed -i '/include $(BUILD_SHARED_LIBRARY)/i LOCAL_LDFLAGS += -Wl,-z,max-page-size=16384' jni/Android.mk

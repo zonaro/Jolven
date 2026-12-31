@@ -1,7 +1,7 @@
 name: Android Home debug
 on:
   push:
-    branches: [feature/android-home, feature/fork-integrations, master]
+    branches: [feature/android-home, feature/fork-integrations, feature/link-tv-skins, master]
   workflow_dispatch:
 permissions:
   contents: read

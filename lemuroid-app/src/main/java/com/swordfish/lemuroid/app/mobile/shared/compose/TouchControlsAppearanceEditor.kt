@@ -35,6 +35,7 @@ internal fun TouchControlsAppearanceEditor(
             )
         }
     }
+    SkinFiles(appearance, enabled, onChange)
     val backgroundLabel = stringResource(R.string.touch_customize_transparent_background)
     TouchControlSlider(
         label = stringResource(R.string.touch_customize_scale),

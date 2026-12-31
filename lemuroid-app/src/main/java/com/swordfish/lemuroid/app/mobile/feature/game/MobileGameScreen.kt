@@ -217,7 +217,13 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                 }
             }
         }
-        if (viewModel.isLocalCable && touchControlsVisibleState.value) {
+        val match = com.swordfish.lemuroid.app.shared.game.netplay.CartridgeNetplay.status.collectAsState()
+        LaunchedEffect(match.value.active) {
+            if (viewModel.isLocalCable && match.value.active && viewModel.touchControls.touchPort.value != 0) {
+                viewModel.touchControls.nextPlayer()
+            }
+        }
+        if (viewModel.isLocalCable && !match.value.active && touchControlsVisibleState.value) {
             val player = viewModel.touchControls.touchPort.collectAsState()
             androidx.compose.material3.FilledTonalButton(
                 modifier = Modifier.align(Alignment.TopEnd),

@@ -45,6 +45,21 @@ class MainTVActivity :
     @Inject
     lateinit var gameLaunchTaskHandler: GameLaunchTaskHandler
 
+    @Inject
+    lateinit var library: com.swordfish.lemuroid.lib.library.LemuroidLibrary
+
+    private val detailGame = androidx.compose.runtime.mutableStateOf<com.swordfish.lemuroid.lib.library.db.entity.Game?>(null)
+    private lateinit var gameInteractorForDetails: GameInteractor
+
+    fun openDetails(game: com.swordfish.lemuroid.lib.library.db.entity.Game, interactor: GameInteractor) {
+        gameInteractorForDetails = interactor
+        detailGame.value = game
+    }
+
+    private fun closeDetails() {
+        detailGame.value = null
+    }
+
     var mainViewModel: MainTVViewModel? = null
 
     override fun activity(): Activity = this
@@ -54,6 +69,17 @@ class MainTVActivity :
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_tv_main)
+        val overlay = androidx.compose.ui.platform.ComposeView(this)
+        addContentView(overlay, android.view.ViewGroup.LayoutParams(1, 1))
+        overlay.setContent {
+            androidx.compose.material3.MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
+                detailGame.value?.let { selected ->
+                    com.swordfish.lemuroid.app.mobile.feature.main.GameDetails(selected, library, ::closeDetails) {
+                        gameInteractorForDetails.onGamePlay(selected)
+                    }
+                }
+            }
+        }
 
         val factory = MainTVViewModel.Factory(applicationContext)
         mainViewModel = ViewModelProvider(this, factory).get(MainTVViewModel::class.java)

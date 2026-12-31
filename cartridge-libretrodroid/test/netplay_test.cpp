@@ -150,6 +150,24 @@ bool waitFor(const std::function<bool()>& condition, int ms) {
 int main() {
     std::random_device random;
     int port = 40000 + static_cast<int>(random() % 20000);
+    {
+        Device owner(1, 7), guest(2, 2), extra(3, 5), wrong(4, 4);
+        const std::string pair = "tgb2/first-second";
+        owner.netplay.host(port, pair);
+        owner.start();
+        guest.netplay.join("127.0.0.1", port, pair);
+        guest.start();
+        check(waitFor([&] { return guest.netplay.info().phase == Netplay::RUNNING; }, 5000), "dupla conectada");
+        check(guest.netplay.info().player == 1, "convidado controla P2");
+        wrong.netplay.join("127.0.0.1", port, "tgb2/second-first");
+        wrong.start();
+        extra.netplay.join("127.0.0.1", port, pair);
+        extra.start();
+        check(waitFor([&] { return wrong.netplay.info().error == Netplay::DIFFERENT_GAME; }, 5000), "ordem diferente recusada");
+        check(waitFor([&] { return extra.netplay.info().error == Netplay::FULL; }, 5000), "dupla recusa terceiro jogador");
+        for (Device* d : { &guest, &extra, &wrong, &owner }) d->finish();
+        port++;
+    }
     const std::string game = "md/Streets of Rage 3 (USA)";
 
     Device host(1, 7), first(2, 1), second(3, 2), late(4, 3), wrong(5, 4), extra(6, 5);

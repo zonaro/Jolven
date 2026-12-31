@@ -24,6 +24,13 @@ class GameContextMenuListener(
             true
         }
 
+        gameInteractor.tvHost()?.let { host ->
+            menu.add("Detalhes e configurações do jogo").setOnMenuItemClickListener {
+                host.openDetails(game, gameInteractor)
+                true
+            }
+        }
+
         if (game.isFavorite) {
             menu.add(R.string.game_context_menu_remove_from_favorites).setOnMenuItemClickListener {
                 gameInteractor.onFavoriteToggle(game, false)

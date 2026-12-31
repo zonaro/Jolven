@@ -126,10 +126,15 @@ object CartridgeNetplay {
     val blocksStateChanges: Boolean
         get() = protectsSaves || status.value.active
 
-    fun isSupported(game: Game): Boolean = game.systemId in SUPPORTED_SYSTEMS
+    fun isCable(game: Game): Boolean =
+        game.systemId in setOf("gb", "gbc") && com.swordfish.lemuroid.lib.game.LocalCable.sessionId != null
+
+    fun isSupported(game: Game): Boolean = game.systemId in SUPPORTED_SYSTEMS || isCable(game)
 
     /** Igual em todos os celulares com o mesmo jogo (o título vem da base do libretro). */
-    fun gameId(game: Game): String = "${game.systemId}/${game.title}"
+    fun gameId(game: Game): String =
+        if (isCable(game)) requireNotNull(com.swordfish.lemuroid.lib.game.LocalCable.sessionId)
+        else "${game.systemId}/${game.title}"
 
     fun host(
         context: Context,

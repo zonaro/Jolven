@@ -16,9 +16,13 @@ enum class PadSkin(val id: String, val label: String, val base: Color, val accen
 
 class LemuroidPadTheme(private val transparentBackground: Boolean = false, skin: String = "default") {
     private val palette = PadSkin.values().firstOrNull { it.id == skin } ?: PadSkin.Classic
-    private val classic = palette == PadSkin.Classic
+    private val custom = skin.takeIf { it.matches(Regex("rgb:[0-9a-fA-F]{6}:[0-9a-fA-F]{6}")) }
+    private fun color(hex: String) = Color(0xFF000000L or hex.toLong(16))
+    private val base = custom?.let { color(it.substring(4, 10)) } ?: palette.base
+    private val accent = custom?.let { color(it.substring(11)) } ?: palette.accent
+    private val classic = custom == null && palette == PadSkin.Classic
     private fun surface(pressed: Boolean, opacity: Float): Color {
-        val color = if (pressed) palette.accent else palette.base
+        val color = if (pressed) accent else base
         return color.copy(alpha = if (classic || transparentBackground) opacity else (opacity * 2.5f).coerceAtMost(0.94f))
     }
 
@@ -30,8 +34,8 @@ class LemuroidPadTheme(private val transparentBackground: Boolean = false, skin:
     val foregroundPadding: Dp = 8.dp
     val padding: Dp = 4.dp
 
-    private val icons = if (!classic) palette.accent else gray(if (transparentBackground) 1.0f else 0.0f, 0.50f)
-    private val iconsPressed = if (!classic) palette.base else gray(1.0f, 0.50f)
+    private val icons = if (!classic) accent else gray(if (transparentBackground) 1.0f else 0.0f, 0.50f)
+    private val iconsPressed = if (!classic) base else gray(1.0f, 0.50f)
 
     private val level3Fill = surface(false, if (transparentBackground) 0.20f else 0.50f)
     private val level3FillPressed = surface(true, if (transparentBackground) 0.20f else 0.50f)
