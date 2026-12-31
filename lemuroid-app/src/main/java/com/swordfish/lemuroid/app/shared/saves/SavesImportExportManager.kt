@@ -174,6 +174,6 @@ class SavesImportExportManager(private val directoriesManager: DirectoriesManage
         private const val STATES_PREFIX = "states"
         private const val STATES_PREVIEW_PREFIX = "state-previews"
 
-        fun defaultExportFileName(): String = "lemuroid-saves.zip"
+        fun defaultExportFileName(): String = "jolven-saves.zip"
     }
 }

@@ -18,3 +18,11 @@ Use a seção de configurações da tela inicial para abrir a biblioteca complet
 Abra a aparência dos controles. Importe um [preset JSON](skins/ocean.json), confira as cores e toque em Aplicar. Para aplicar por layout, desative a aparência compartilhada no editor da partida. Use Exportar para guardar uma cópia.
 
 O formato v1 aceita até 16 KiB de JSON UTF-8. As cores base e accent precisam ser distintas e seguir #RRGGBB. A escala normalizada varia entre 0 e 1 (75% a 150%), a opacidade entre 0,1 e 1. O campo transparentBackground é booleano. O formato não inclui imagens ou geometria de outros emuladores.
+
+## Partida pela internet
+
+O netplay de dois jogadores aceita [servidor TLS privado](../relay/README.md). O modo Link Cable LAN continua local.
+
+## Controles gráficos
+
+Em Aparência dos controles → Overlay ZIP, abra o arquivo sem descompactar, escolha uma página e aplique. Use Remover overlay para restaurar os controles nativos. Cada ZIP deve ter um CFG e imagens PNG. São aceitos botões digitais, combinações, áreas direcionais e regiões radiais ou retangulares. O suporte é parcial para o formato de overlays do RetroArch. Limites de 12 MiB compactados e 20 MiB descompactados.
