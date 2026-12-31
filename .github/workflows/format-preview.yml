@@ -1,0 +1,33 @@
+name: Preview Kotlin formatting
+on:
+  push:
+    branches: [maintenance/format-review]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: ./.github/actions/libretrodroid
+      - name: Format and collect outstanding diagnostics
+        run: |
+          bash gradlew --max-workers=2 --continue ktlintFormat > "$RUNNER_TEMP/format.log" 2>&1 || tail -30 "$RUNNER_TEMP/format.log"
+          mkdir -p "$RUNNER_TEMP/formatted"
+          git diff --stat | tail -1
+          git diff --name-only -z -- '*.kt' '*.kts' | xargs -0 -r cp --parents -t "$RUNNER_TEMP/formatted/"
+          cp "$RUNNER_TEMP/format.log" "$RUNNER_TEMP/formatted/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: formatted
+          path: ${{ runner.temp }}/formatted
