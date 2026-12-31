@@ -11,6 +11,7 @@ plugins {
 }
 
 android {
+    sourceSets.getByName("main").assets.srcDir(rootProject.file("site/guia"))
     sourceSets.maybeCreate("freeDynamic").assets.srcDir(
         layout.buildDirectory
             .dir("generated/core-hashes")

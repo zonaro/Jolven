@@ -563,6 +563,7 @@ class ExplorerActivity : ImportActivity() {
                 }
                 Action("Aba " + if (active == 0) "B" else "A") { active = 1 - active; selection.clear() }
                 Action("Mais") { menu() }
+                Action("Manual") { showManual() }
             }
             if (busy) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())

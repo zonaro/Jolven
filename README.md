@@ -4,7 +4,7 @@
 
 Transforme a tela inicial do Android em uma biblioteca de jogos. Reúna ROMs e jogos instalados, escolha capas, aplique traduções em cópias e retome uma partida com o controle na mão. Você pode usar o Jolven só como emulador ou escolhê-lo como launcher e navegador padrão, de forma independente.
 
-**[Baixar APK de teste](https://github.com/zonaro/Jolven/releases/latest/download/Jolven.apk)** · [Downloads e Obtainium](https://zonaro.github.io/Jolven/#downloads) · [Ocean](https://github.com/zonaro/Jolven/releases/latest/download/Ocean.json) · [Orbit](https://github.com/zonaro/Jolven/releases/latest/download/Orbit.zip) · [Relatar problema](https://github.com/zonaro/Jolven/issues)
+**[Manual do Jolven](https://zonaro.github.io/Jolven/guia/)** · **[Baixar APK de teste](https://github.com/zonaro/Jolven/releases/latest/download/Jolven.apk)** · [Downloads e Obtainium](https://zonaro.github.io/Jolven/#downloads) · [Ocean](https://github.com/zonaro/Jolven/releases/latest/download/Ocean.json) · [Orbit](https://github.com/zonaro/Jolven/releases/latest/download/Orbit.zip) · [Relatar problema](https://github.com/zonaro/Jolven/issues)
 
 [Instalação](#instalação) · [Biblioteca](#biblioteca) · [Capas e dados](#capas-e-dados) · [Navegador](#navegador) · [Patches](#patches) · [Arquivos](#arquivos) · [Partidas](#partidas) · [Multijogador](#multijogador) · [Compilação](#compilação)
 

@@ -297,7 +297,7 @@ class BrowserActivity : ImportActivity() {
             "Importar arquivo local", "Downloads", if (desktop) "Versão móvel" else "Versão para computador",
             if (js) "Desativar JavaScript" else "Ativar JavaScript",
             if (cookies) "Bloquear cookies de terceiros" else "Permitir cookies de terceiros",
-            "Limpar dados de navegação", "Fechar navegador", "Perfis de navegação",
+            "Limpar dados de navegação", "Fechar navegador", "Perfis de navegação", "Manual do Jolven",
         )
         choose("Navegador", links) { index ->
             when (index) {
@@ -379,6 +379,7 @@ class BrowserActivity : ImportActivity() {
                         finish()
                     }.setNegativeButton("Cancelar", null).show()
                 14 -> finish()
+                16 -> showManual()
                 15 -> {
                     if (!profiles) toast("Atualize o Android System WebView para usar perfis")
                     else choose("Perfil • trocar fecha as abas", listOf("Pessoal", "Jogos", "Trabalho")) { target ->
@@ -398,10 +399,32 @@ class BrowserActivity : ImportActivity() {
         val list = downloadDir.listFiles().orEmpty().filter { it.isFile && !it.name.startsWith(".") }.sortedByDescending { it.lastModified() }
         choose("Downloads", list.map { it.name }) { i ->
             val file = list[i]
-            choose(file.name, listOf("Analisar e importar", "Salvar como…", "Excluir do navegador")) {
+            choose(file.name, listOf("Analisar e importar", "Salvar como…", "Excluir do navegador", "Ver SHA-256")) {
                 when (it) {
                     0 -> imports.offer(file, file.name)
                     1 -> export(file, file.name)
+                    3 -> work {
+                        val hash = withContext(Dispatchers.IO) {
+                            val digest = java.security.MessageDigest.getInstance("SHA-256")
+                            file.inputStream().use { stream ->
+                                val buffer = ByteArray(65536)
+                                while (true) {
+                                    currentCoroutineContext().ensureActive()
+                                    val n = stream.read(buffer)
+                                    if (n < 0) break
+                                    digest.update(buffer, 0, n)
+                                }
+                            }
+                            digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+                        }
+                        val value = TextView(this@BrowserActivity).apply {
+                            text = hash
+                            setTextIsSelectable(true)
+                            setPadding(40, 32, 40, 32)
+                        }
+                        AlertDialog.Builder(this@BrowserActivity).setTitle("SHA-256").setView(value)
+                            .setPositiveButton("Fechar", null).show()
+                    }
                     2 -> AlertDialog.Builder(this).setTitle("Excluir ${file.name}?").setNegativeButton("Cancelar", null)
                         .setPositiveButton("Excluir") { _, _ -> file.delete() }.show()
                 }
@@ -409,7 +432,7 @@ class BrowserActivity : ImportActivity() {
         }
     }
 
-    private suspend fun fetch(link: String, file: File, max: Long) {
+    private suspend fun fetch(link: String, file: File, max: Long, progress: ((Long, Long) -> Unit)? = null) {
         val ua = current.settings.userAgentString
         val cookieJar = jar
         withContext(Dispatchers.IO) {
@@ -430,7 +453,26 @@ class BrowserActivity : ImportActivity() {
                         require(code == 200) { "Falha HTTP $code" }
                         require(connection.contentLengthLong <= max) { "Download grande demais" }
                         connection.inputStream.use { input ->
-                            file.outputStream().use { output -> input.copyLimited(output, max) }
+                            file.outputStream().use { output ->
+                                val total = connection.contentLengthLong
+                                val buffer = ByteArray(65536)
+                                var count = 0L
+                                var nextUpdate = 0L
+                                while (true) {
+                                    currentCoroutineContext().ensureActive()
+                                    val read = input.read(buffer)
+                                    if (read < 0) break
+                                    count += read
+                                    require(count <= max) { "Download grande demais" }
+                                    output.write(buffer, 0, read)
+                                    val now = android.os.SystemClock.elapsedRealtime()
+                                    if (progress != null && now >= nextUpdate) {
+                                        withContext(Dispatchers.Main) { progress(count, total) }
+                                        nextUpdate = now + 150
+                                    }
+                                }
+                                require(total < 0 || total == count) { "Download incompleto. Tente novamente." }
+                            }
                         }
                         return@withContext
                     }
@@ -451,8 +493,22 @@ class BrowserActivity : ImportActivity() {
                 work {
                     val tmp = File.createTempFile(".fetch-", ".part", downloadDir)
                     try {
-                        toast("Baixando $name… Mantenha o navegador aberto.")
-                        fetch(url, tmp, 512L * 1024 * 1024)
+                        val transfer = currentCoroutineContext()[Job]
+                        val status = AlertDialog.Builder(this@BrowserActivity)
+                            .setTitle(name)
+                            .setMessage("Conectando…")
+                            .setNegativeButton("Cancelar") { _, _ -> transfer?.cancel() }
+                            .setOnCancelListener { transfer?.cancel() }
+                            .show()
+                        try {
+                            fetch(url, tmp, 512L * 1024 * 1024) { count, total ->
+                                val size = android.text.format.Formatter.formatShortFileSize(this@BrowserActivity, count)
+                                status.setMessage(if (total > 0) "$size · ${100 * count / total}%" else size)
+                            }
+                            currentCoroutineContext().ensureActive()
+                        } finally {
+                            status.dismiss()
+                        }
                         val file = File(downloadDir, name).let { if (it.exists()) File(downloadDir, "${System.currentTimeMillis()}-$name") else it }
                         check(tmp.renameTo(file))
                         imports.offer(file, file.name)
