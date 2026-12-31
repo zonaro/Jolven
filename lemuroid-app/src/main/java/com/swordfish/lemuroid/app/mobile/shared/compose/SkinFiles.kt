@@ -4,6 +4,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -74,6 +77,51 @@ internal fun SkinFiles(value: Appearance, enabled: Boolean, change: (Appearance)
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf("") }
     var candidate by remember { mutableStateOf<SkinPreset?>(null) }
+    var graphic by remember { mutableStateOf<Pair<String, OverlayArt>?>(null) }
+    var page by remember { mutableStateOf(0) }
+    var loading by remember { mutableStateOf(false) }
+    val zipPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            loading = true
+            message = ""
+            val result = withContext(Dispatchers.IO) {
+                runCatching { requireNotNull(context.contentResolver.openInputStream(uri)).use { OverlayZip.install(context, it) } }
+            }
+            result.onSuccess { page = 0; graphic = it }
+                .onFailure { message = "ZIP incompatível. Use um CFG com imagens PNG e coordenadas válidas (até 12 MiB)." }
+            loading = false
+        }
+    }
+    graphic?.let { (id, art) ->
+        AlertDialog(
+            onDismissRequest = { graphic = null },
+            title = { Text("Overlay · " + art.page.name) },
+            text = {
+                androidx.compose.foundation.layout.Column {
+                    GraphicPad(art, Modifier.fillMaxWidth().height(145.dp)) { _, _ -> }
+                    Row(Modifier.horizontalScroll(rememberScrollState())) {
+                        art.names.forEachIndexed { i, name ->
+                            FilterChip(selected = i == page, enabled = !loading, label = { Text(name) }, onClick = {
+                                scope.launch {
+                                    loading = true
+                                    val result = withContext(Dispatchers.IO) { runCatching { OverlayZip.load(OverlayZip.file(context, id), i) } }
+                                    result.onSuccess { page = i; graphic = id to it }
+                                        .onFailure { message = "Layout inválido ou muito grande."; graphic = null }
+                                    loading = false
+                                }
+                            })
+                        }
+                    }
+                    Text("Botões digitais, combinações e direcional. Use Voltar para acessar o menu.")
+                }
+            },
+            confirmButton = { TextButton(enabled = enabled && !loading, onClick = {
+                change(value.copy(overlay = "$id:$page"))
+                graphic = null
+            }) { Text("Aplicar") } },
+            dismissButton = { TextButton(onClick = { graphic = null }) { Text("Cancelar") } },
+        )
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             val result = withContext(Dispatchers.IO) {
@@ -95,9 +143,11 @@ internal fun SkinFiles(value: Appearance, enabled: Boolean, change: (Appearance)
         }
     }
     Row(Modifier.horizontalScroll(rememberScrollState())) {
+        TextButton(enabled = enabled && !loading, onClick = { zipPicker.launch(arrayOf("*/*")) }) { Text("Overlay ZIP") }
+        if (value.overlay.isNotEmpty()) TextButton(enabled = enabled && !loading, onClick = { change(value.copy(overlay = "")) }) { Text("Remover overlay") }
         TextButton(enabled = enabled, onClick = { picker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Importar skin") }
         TextButton(enabled = enabled, onClick = { candidate = SkinPreset.from(value) }) { Text("Editar cores") }
-        TextButton(onClick = { writer.launch("Lemuroid-skin.json") }) { Text("Exportar") }
+        TextButton(onClick = { writer.launch("Lemuroid-skin.json") }) { Text("Exportar cores") }
     }
     if (message.isNotBlank()) Text(message)
     candidate?.let { skin ->

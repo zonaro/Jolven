@@ -190,9 +190,17 @@ class GameViewModelTouchControls(
     }
 
     private fun handleVirtualInputButton(event: InputEvent.Button) {
-        val action = if (event.pressed) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP
-        if (event.pressed) heldButtons.add(event.id) else heldButtons.remove(event.id)
-        LibretroDroidSession.sendKeyEvent(action, event.id, touchPort.value)
+        sendPadKey(event.id, event.pressed)
+    }
+
+    internal fun graphicInput(code: Int, pressed: Boolean) {
+        if (code == KeyEvent.KEYCODE_BUTTON_MODE) onMenuPressed(pressed) else sendPadKey(code, pressed)
+    }
+
+    private fun sendPadKey(code: Int, pressed: Boolean) {
+        val action = if (pressed) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP
+        if (pressed) heldButtons.add(code) else heldButtons.remove(code)
+        LibretroDroidSession.sendKeyEvent(action, code, touchPort.value)
     }
 
     private fun handleVirtualInputDirection(
