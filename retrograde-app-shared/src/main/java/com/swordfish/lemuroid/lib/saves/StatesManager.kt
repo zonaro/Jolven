@@ -141,12 +141,12 @@ class StatesManager(
         return File(statesDirectories, "$stateFileName.metadata")
     }
 
-    private fun getAutoSaveFileName(game: Game) = "${game.fileName}.state"
+    private fun getAutoSaveFileName(game: Game) = "${game.saveName}.state"
 
     private fun getSlotSaveFileName(
         game: Game,
         index: Int,
-    ) = "${game.fileName}.slot${index + 1}"
+    ) = "${game.saveName}.slot${index + 1}"
 
     companion object {
         const val MAX_STATES = 4

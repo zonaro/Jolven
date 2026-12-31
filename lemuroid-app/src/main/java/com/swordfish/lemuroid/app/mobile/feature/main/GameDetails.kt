@@ -308,6 +308,12 @@ internal fun GameDetails(game: Game, library: LemuroidLibrary, close: () -> Unit
             Column(Modifier.safeDrawingPadding().padding(horizontal = 16.dp)) {
                 Row(Modifier.horizontalScroll(rememberScrollState())) {
                     TextButton(onClick = { leave() }, enabled = !busy) { Text(if (page == "details") "Fechar" else "Voltar") }
+                    TextButton(onClick = { GameSharing(context, scope).menu(game) }, enabled = !busy) {
+                        Text("Compartilhar")
+                    }
+                    TextButton(onClick = { GameSharing(context, scope).slots(game, false) }, enabled = !busy) {
+                        Text("Partidas salvas")
+                    }
                     TextButton(onClick = { page = "edit" }, enabled = !busy) { Text("Editar") }
                     TextButton(onClick = { page = "search"; search() }, enabled = !busy) { Text("Buscar dados") }
                     TextButton(onClick = { web = "https://www.google.com/search?tbm=isch&q=" + Uri.encode(query + " box art") }) { Text("Capa na web") }

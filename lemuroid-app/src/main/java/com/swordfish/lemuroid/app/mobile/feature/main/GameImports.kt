@@ -1,6 +1,8 @@
 package com.swordfish.lemuroid.app.mobile.feature.main
 
 import android.app.AlertDialog
+import com.swordfish.lemuroid.lib.game.PatchSession
+import com.swordfish.lemuroid.lib.library.SystemID
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import com.swordfish.lemuroid.app.shared.library.LibraryIndexScheduler
@@ -195,6 +197,15 @@ internal class GameImports(private val host: ImportActivity) {
                     }.getOrDefault(false)
                 }
             }
+            val patchKey = withContext(Dispatchers.IO) { PatchSession.hash(file.readBytes()) }
+            val remembered = host.getSharedPreferences("patch-base", 0).getString(patchKey, null)
+            val automatic = matches.singleOrNull() ?: if (expected == null) {
+                games.singleOrNull { it.fileUri == remembered }
+            } else null
+            if (automatic != null) {
+                applyPatch(file, name, Uri.parse(automatic.fileUri), automatic.fileName, automatic, true)
+                return@work
+            }
             val candidates = matches.ifEmpty { games }
             val label = if (matches.isEmpty()) "Escolher ROM base" else "ROMs compatíveis por CRC"
             host.choose(label, listOf("Escolher arquivo…", "Salvar patch…") + candidates.map { it.title + " · " + it.systemId }) { i ->
@@ -207,18 +218,149 @@ internal class GameImports(private val host: ImportActivity) {
         }
     }
 
-    private fun applyPatch(file: File, patchName: String, uri: Uri, title: String, game: Game?) {
-        host.work {
-            val copy = withContext(Dispatchers.IO) {
-                val rom = ByteArrayOutputStream()
-                requireNotNull(resolver.openInputStream(uri)).use { it.copyLimited(rom, RomPatch.LIMIT.toLong()) }
-                val bytes = RomPatch.apply(rom.toByteArray(), file.readBytes())
-                temp().apply { writeBytes(bytes) }
+    private fun applyPatch(
+        file: File, patchName: String, uri: Uri, title: String, game: Game?, automatic: Boolean = false,
+    ) {
+        val platforms = if (game == null) systems(title) else listOf(GameSystem.findById(game.systemId))
+        val prefs = host.getSharedPreferences("frontend", 0)
+        val keep = android.widget.CheckBox(host).apply {
+            text = "Manter ROMs com patch na coleção"
+            isChecked = prefs.getBoolean("keepPatches", false)
+            setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("keepPatches", checked).apply() }
+        }
+
+        fun execute(system: GameSystem?, export: Boolean) {
+            val retain = keep.isChecked && !export
+            host.work {
+                val (bytes, name, key) = withContext(Dispatchers.IO) {
+                    val patch = file.readBytes()
+                    val buffer = ByteArrayOutputStream()
+                    requireNotNull(resolver.openInputStream(uri)).use { it.copyLimited(buffer, RomPatch.LIMIT.toLong()) }
+                    val base = buffer.toByteArray()
+                    val baseHash = PatchSession.hash(base)
+                    val patchHash = PatchSession.hash(patch)
+                    val remembered = host.getSharedPreferences("patch-base", 0)
+                    if (automatic && RomPatch.source(patch) == null) {
+                        require(remembered.getString("hash.$patchHash", null) == baseHash) {
+                            "A ROM mudou. Use Trocar ROM base para confirmar a revisão."
+                        }
+                    }
+                    val output = RomPatch.apply(base, patch)
+                    val identity = PatchSession.key(system?.id?.dbname.orEmpty(), baseHash, patchHash)
+                    val names = host.getSharedPreferences("patch-names", 0)
+                    val extension = ext(title).filter { it in 'a'..'z' || it in '0'..'9' }.take(12).ifBlank { "bin" }
+                    val stableName = names.getString(identity, null) ?: PatchSession.fileName(patchName, identity, extension)
+                    names.edit().putString(identity, stableName).apply()
+                    if (!export) {
+                        val archive = File(host.filesDir, "saved-patches").apply { mkdirs() }
+                        val original = File(archive, patchHash)
+                        if (!original.exists() || PatchSession.hash(original.readBytes()) != patchHash) {
+                            val pending = File.createTempFile("patch", ".part", archive)
+                            try {
+                                pending.writeBytes(patch)
+                                check(pending.renameTo(original))
+                            } finally {
+                                pending.delete()
+                            }
+                        }
+                        host.getSharedPreferences("patch-links", 0).edit()
+                            .putString(stableName, patchHash)
+                            .putString("label.$patchHash", safeName(patchName)).apply()
+                    }
+                    if (game != null) {
+                        remembered.edit().putString(patchHash, uri.toString()).putString("hash.$patchHash", baseHash).apply()
+                    }
+                    Triple(output, stableName, identity)
+                }
+                if (export || system == null) {
+                    val copy = withContext(Dispatchers.IO) { temp().apply { writeBytes(bytes) } }
+                    host.export(copy, name)
+                    return@work
+                }
+                if (retain) keepInCollection(bytes, name, system)
+                else play(bytes, name, key, system)
             }
-            val base = safeName(title)
-            val result = base.substringBeforeLast('.').take(64) + " [" + patchName.substringBeforeLast('.').take(40) + "]." + ext(base)
-            val platforms = if (game == null) systems(base) else listOf(GameSystem.findById(game.systemId))
-            destination(copy, safeName(result), platforms)
+        }
+
+        fun selectSystem(export: Boolean) {
+            if (platforms.size > 1) {
+                host.choose("Escolher plataforma", platforms.map { host.getString(it.titleResId) }) {
+                    execute(platforms[it], export)
+                }
+            } else execute(platforms.firstOrNull(), export)
+        }
+
+        val dialog = AlertDialog.Builder(host).setTitle(patchName)
+            .setMessage("ROM base: $title\nA original será preservada. Exportar cria uma cópia avulsa.")
+            .setView(keep)
+            .setNegativeButton("Exportar cópia") { _, _ -> selectSystem(true) }
+            .setNeutralButton("Trocar ROM base") { _, _ ->
+                host.pickRom { other, label -> applyPatch(file, patchName, other, label, null) }
+            }
+        if (platforms.isNotEmpty() && platforms.none { it.id == SystemID.J2ME }) {
+            dialog.setPositiveButton("Jogar com patch") { _, _ -> selectSystem(false) }
+        }
+        dialog.show()
+    }
+
+    private suspend fun play(bytes: ByteArray, name: String, key: String, system: GameSystem) {
+        val session = withContext(Dispatchers.IO) {
+            PatchSession.prune(host.cacheDir, System.currentTimeMillis())
+            PatchSession.create(host.cacheDir, name, bytes)
+        }
+        host.launchPatch(
+            Game(
+                id = -1 - key.take(7).toInt(16),
+                fileName = name, fileUri = session, title = name.substringBeforeLast('.'),
+                systemId = system.id.dbname, developer = null, coverFrontUrl = null, lastIndexedAt = 0L,
+            ),
+        )
+    }
+
+    private fun keepInCollection(bytes: ByteArray, name: String, system: GameSystem) {
+        fun save(root: Uri) {
+            host.work {
+                val doc = withContext(Dispatchers.IO) {
+                    val tree = requireNotNull(DocumentFile.fromTreeUri(host, root))
+                    val dir = system.id.dbname
+                    val folder = requireNotNull(tree.findFile(dir) ?: tree.createDirectory(dir))
+                    val existing = folder.findFile(name)
+                    if (existing != null) {
+                        val saved = ByteArrayOutputStream()
+                        requireNotNull(resolver.openInputStream(existing.uri)).use {
+                            it.copyLimited(saved, bytes.size.toLong())
+                        }
+                        require(saved.toByteArray().contentEquals(bytes)) { "Já existe outra ROM com esse nome" }
+                        existing
+                    } else {
+                        val created = requireNotNull(folder.createFile("application/octet-stream", name))
+                        try {
+                            check(created.name == name) { "O provedor alterou o nome da ROM" }
+                            requireNotNull(resolver.openOutputStream(created.uri)).use { it.write(bytes) }
+                            created
+                        } catch (failure: Exception) {
+                            created.delete()
+                            throw failure
+                        }
+                    }
+                }
+                host.toast("Cópia salva em ${system.id.dbname}/$name")
+                LibraryIndexScheduler.scheduleLibrarySync(host.applicationContext)
+                host.launchPatch(
+                    Game(
+                        id = -1, fileName = name, fileUri = doc.uri.toString(), title = name.substringBeforeLast('.'),
+                        systemId = system.id.dbname, developer = null, coverFrontUrl = null, lastIndexedAt = 0L,
+                    ),
+                )
+            }
+        }
+        val root = SharedPreferencesHelper.getLegacySharedPreferences(host)
+            .getString(host.getString(com.swordfish.lemuroid.lib.R.string.pref_key_extenral_folder), null)
+        if (root != null && resolver.persistedUriPermissions.any { it.uri.toString() == root && it.isWritePermission }) {
+            save(Uri.parse(root))
+        } else {
+            host.toast("Selecione a raiz da biblioteca do Jolven")
+            host.pickRoot(::save)
         }
     }
 

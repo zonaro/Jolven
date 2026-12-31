@@ -1,5 +1,10 @@
 package com.swordfish.lemuroid.app.mobile.feature.main
 
+import com.swordfish.lemuroid.app.shared.game.BaseGameActivity
+import com.swordfish.lemuroid.app.shared.game.GameLauncher
+import com.swordfish.lemuroid.app.shared.main.GameLaunchTaskHandler
+import com.swordfish.lemuroid.lib.game.PatchSession
+import com.swordfish.lemuroid.lib.library.db.entity.Game
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.app.WallpaperManager
@@ -33,6 +38,28 @@ import java.net.URI
 import javax.inject.Inject
 
 abstract class ImportActivity : RetrogradeComponentActivity() {
+    @Inject lateinit var patchLauncher: GameLauncher
+    @Inject lateinit var patchTasks: GameLaunchTaskHandler
+
+    internal fun launchPatch(game: Game) {
+        val pending = getSharedPreferences("patch-running", MODE_PRIVATE)
+        if (patchLauncher.launchGameAsync(this, game, true, false)) {
+            pending.edit().putString("uri", game.fileUri).putString("name", game.fileName).apply()
+        } else {
+            PatchSession.remove(cacheDir, game.fileUri, game.fileName)
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == BaseGameActivity.REQUEST_PLAY_GAME) {
+            val pending = getSharedPreferences("patch-running", MODE_PRIVATE)
+            PatchSession.remove(cacheDir, pending.getString("uri", "").orEmpty(), pending.getString("name", "").orEmpty())
+            pending.edit().clear().apply()
+            work { patchTasks.handleGameFinish(false, this@ImportActivity, resultCode, data) }
+        }
+    }
+
     @Inject lateinit var db: RetrogradeDatabase
     private var pendingExport: File? = null
     private var romCallback: ((Uri, String) -> Unit)? = null

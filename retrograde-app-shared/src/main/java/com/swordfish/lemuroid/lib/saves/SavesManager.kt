@@ -66,7 +66,7 @@ class SavesManager(
         }
 
     /** This name should make it compatible with RetroArch so that users can freely sync saves across the two application. */
-    private fun getSaveRAMFileName(game: Game) = "${game.fileName.substringBeforeLast(".")}.srm"
+    private fun getSaveRAMFileName(game: Game) = "${game.saveName.substringBeforeLast(".")}.srm"
 
     companion object {
         private const val FILE_ACCESS_RETRIES = 3

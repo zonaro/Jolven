@@ -1,6 +1,7 @@
 package com.swordfish.lemuroid.app.mobile.feature.main
 
 import android.app.AlertDialog
+import kotlinx.coroutines.flow.first
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
@@ -372,6 +373,16 @@ class ExplorerActivity : ImportActivity() {
         }
     }
 
+    private fun shareSelection(item: ExplorerEntry) {
+        work {
+            val games = db.gameDao().observeCarousel().first()
+            val match = games.firstOrNull { it.fileUri == item.uri.toString() }
+                ?: games.singleOrNull { it.fileName == item.name }
+            if (match == null) share(listOf(item))
+            else GameSharing(this@ExplorerActivity, lifecycleScope).menu(match, item.uri)
+        }
+    }
+
     private fun share(items: List<ExplorerEntry>) {
         val uris = runCatching { items.map { StorageAccess.sharedUri(this, it.uri) } }
             .getOrElse { return toast("Não foi possível compartilhar esses arquivos") }
@@ -418,7 +429,7 @@ class ExplorerActivity : ImportActivity() {
                     }
                 }
                 "Copiar", "Mover" -> copy(listOf(item), actions[index] == "Mover")
-                "Compartilhar" -> share(listOf(item))
+                "Compartilhar" -> shareSelection(item)
                 "Salvar como…", "Importar ROM ou patch" -> work {
                     val file = withContext(Dispatchers.IO) {
                         File.createTempFile("import-", ".part", cacheDir).also { tmp ->
@@ -576,7 +587,7 @@ class ExplorerActivity : ImportActivity() {
                     Action("Mover") { copy(items, true) }
                     Action("Renomear") { rename(items) }
                     Action("ZIP") { archive(items) }
-                    if (items.none { it.folder }) Action("Compartilhar") { share(items) }
+                    if (items.none { it.folder }) Action("Compartilhar") { if (items.size == 1) shareSelection(items.single()) else share(items) }
                     Action("Excluir") { remove(items) }
                 }
             } else if (clipboard.isNotEmpty()) {

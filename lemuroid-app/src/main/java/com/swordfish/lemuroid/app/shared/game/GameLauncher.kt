@@ -35,6 +35,9 @@ class GameLauncher(
             return false
         }
 
+        val selectedSlot = activity.getSharedPreferences("save-slots", 0)
+            .getString(game.systemId + "|" + game.fileName, "").orEmpty()
+        val sessionGame = game.copy().apply { saveSlot = selectedSlot }
         GlobalScope.launch {
             val system = GameSystem.findById(game.systemId)
             val overrideName = activity.getSharedPreferences("core-per-game", 0)
@@ -49,7 +52,7 @@ class GameLauncher(
                 if (system.id == SystemID.J2ME) {
                     JavaGameActivity.launch(activity, game)
                 } else {
-                    BaseGameActivity.launchGame(activity, coreConfig, game, loadSave, leanback)
+                    BaseGameActivity.launchGame(activity, coreConfig, sessionGame, loadSave, leanback)
                 }
             }
             delay(1000)

@@ -180,6 +180,13 @@ class MainActivity :
             SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && !com.swordfish.lemuroid.app.shared.game.GameProcessLock.isHeldByAnotherProcess(applicationContext)) {
+            val pending = getSharedPreferences("patch-running", MODE_PRIVATE)
+            com.swordfish.lemuroid.lib.game.PatchSession.remove(
+                cacheDir, pending.getString("uri", "").orEmpty(), pending.getString("name", "").orEmpty(),
+            )
+            pending.edit().clear().apply()
+        }
         if (savedInstanceState == null) tvPage.value = intent.getStringExtra("tv_page")
 
         GlobalScope.safeLaunch {

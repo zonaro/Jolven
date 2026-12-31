@@ -62,11 +62,16 @@ private val choices = listOf("Jolven Default", "Artflix", "PS5", "PS3")
 @Composable
 fun FrontendSelector() {
     val prefs = LocalContext.current.frontend()
+    var keep by remember { mutableStateOf(prefs.getBoolean("keepPatches", false)) }
     var choice by remember { mutableStateOf(prefs.getInt("theme", 0)) }
     var palette by remember { mutableStateOf(LauncherPalette.parse(prefs.getString("palette", "jolven"))) }
     val accents = listOf("Violeta", "Azul", "Esmeralda", "Rosa", "Sistema")
     var accent by remember { mutableStateOf(prefs.getInt("accent", 0).coerceIn(accents.indices)) }
     Column {
+        TextButton(onClick = {
+            keep = !keep
+            prefs.edit().putBoolean("keepPatches", keep).apply()
+        }) { Text("Manter ROMs com patch na coleção • " + if (keep) "Sim" else "Não") }
         TextButton(onClick = {
             accent = (accent + 1) % accents.size
             prefs.edit().putInt("accent", accent).apply()
