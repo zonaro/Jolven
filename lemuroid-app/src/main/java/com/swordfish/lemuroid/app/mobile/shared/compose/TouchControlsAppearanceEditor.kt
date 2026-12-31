@@ -28,7 +28,7 @@ internal fun TouchControlsAppearanceEditor(
         PadSkin.values().forEach { skin ->
             FilterChip(
                 selected = appearance.skin == skin.id,
-                onClick = { onChange(appearance.copy(skin = skin.id)) },
+                onClick = { onChange(appearance.copy(skin = skin.id, overlay = "")) },
                 enabled = enabled,
                 label = { Text(skin.label) },
                 leadingIcon = { Text("●", color = skin.accent) },

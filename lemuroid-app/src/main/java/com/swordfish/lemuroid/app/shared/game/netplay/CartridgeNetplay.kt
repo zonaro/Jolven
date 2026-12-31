@@ -99,6 +99,8 @@ object CartridgeNetplay {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private val mutableStatus = MutableStateFlow(Status())
     private val mutableEvents = MutableSharedFlow<Event>(extraBufferCapacity = 16)
+    private var remote: RemoteRoom? = null
+    val invitation = MutableStateFlow<String?>(null)
     private var registration: NetplayDiscovery.Registration? = null
     private var polling: Job? = null
     @Volatile
@@ -170,12 +172,56 @@ object CartridgeNetplay {
         }
     }
 
+    fun online(game: Game, server: String, code: String, owner: Boolean) {
+        val id = gameId(game)
+        scope.launch {
+            stopNative()
+            hosting = owner
+            val room = RemoteRoom()
+            remote = room
+            invitation.value = code
+            val localPort = if (owner) kotlin.random.Random.nextInt(40000, 60000) else null
+            if (localPort != null) {
+                LibretroDroid.netplayHost(-localPort, id)
+                val status = readStatus()
+                if (status.phase == Phase.FAILED) {
+                    remote = null
+                    invitation.value = null
+                    mutableStatus.value = status
+                    mutableEvents.tryEmit(Event.Failed(status.error))
+                    return@launch
+                }
+                startPolling()
+            } else mutableStatus.value = Status(phase = Phase.CONNECTING)
+            room.connect(server, code, localPort, startGuest = { port ->
+                scope.launch {
+                    if (remote === room) {
+                        LibretroDroid.netplayJoin("127.0.0.1", port, id)
+                        startPolling()
+                    }
+                }
+            }, failed = {
+                scope.launch {
+                    if (remote === room) {
+                        stopNative()
+                        mutableStatus.value = Status(phase = Phase.FAILED, error = Error.CONNECTION_LOST)
+                        mutableEvents.tryEmit(Event.Failed(Error.CONNECTION_LOST))
+                    }
+                }
+            })
+        }
+    }
+
     fun leave() {
         scope.launch { stopNative() }
     }
 
     private fun stopNative() {
         if (!hosting) joinedSomeone = protectsSaves // guarda antes de o motor esquecer
+        val oldRoom = remote
+        remote = null
+        invitation.value = null
+        oldRoom?.close()
         polling?.cancel()
         polling = null
         registration?.unregister()

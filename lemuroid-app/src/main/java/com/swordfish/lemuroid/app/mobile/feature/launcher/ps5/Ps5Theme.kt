@@ -150,7 +150,7 @@ object Ps5Theme : LauncherTheme {
         block: LauncherBlock,
         focusOnGames: Boolean,
     ) {
-        val console = blockColor(block)
+        val console = state.palette.panel?.let { Color(it) } ?: blockColor(block)
         val game = if (focusOnGames) block.games.getOrNull(state.selectedGame) ?: block.games.first() else null
 
         BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {

@@ -95,7 +95,7 @@ fun GameMenuHomeScreen(
         }
         if (CartridgeNetplay.isSupported(gameMenuRequest.game) && SessionTools.currentCode.isEmpty()) {
             LemuroidSettingsMenuLink(
-                title = { Text(text = if (CartridgeNetplay.isCable(gameMenuRequest.game)) "Link Cable · LAN" else stringResource(id = R.string.cartridge_netplay_title)) },
+                title = { Text(text = if (CartridgeNetplay.isCable(gameMenuRequest.game)) "Link Cable · Rede" else stringResource(id = R.string.cartridge_netplay_title)) },
                 icon = { Icon(Icons.Default.Groups, contentDescription = null) },
                 onClick = { SessionTools.clear(); navController.navigateToRoute(GameMenuRoute.NETPLAY) },
             )

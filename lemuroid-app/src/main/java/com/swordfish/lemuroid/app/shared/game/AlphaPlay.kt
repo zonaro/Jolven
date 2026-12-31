@@ -212,7 +212,7 @@ internal class AlphaPlay(
             val result = runCatching {
                 val request = Request.Builder().url(url)
                 if (postData != null) request.post(postData.toRequestBody("application/x-www-form-urlencoded".toMediaType()))
-                val call = request.header("User-Agent", "LemuroidHome/1.0").build()
+                val call = request.header("User-Agent", "Jolven/1.0").build()
                 require(call.url.isHttps && call.url.host == "retroachievements.org" && call.url.port == 443)
                 http.newCall(call).execute().use { it.code to it.body?.string().orEmpty() }
             }.getOrDefault(503 to "")

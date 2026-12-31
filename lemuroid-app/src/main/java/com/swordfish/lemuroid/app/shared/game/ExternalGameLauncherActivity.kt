@@ -85,7 +85,7 @@ class ExternalGameLauncherActivity : ImmersiveActivity() {
 
         val uri = requireNotNull(intent.data)
         val game = when (uri.scheme) {
-            "lemuroid" -> {
+            "jolven", "lemuroid" -> {
                 require(uri.host == packageName && uri.pathSegments.take(2) == listOf("play-game", "id"))
                 retrogradeDatabase.gameDao().selectById(requireNotNull(uri.lastPathSegment?.toIntOrNull()))
             }

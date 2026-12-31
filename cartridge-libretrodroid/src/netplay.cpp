@@ -188,8 +188,9 @@ void Netplay::host(int port, const std::string& id) {
     setsockopt(listenFd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
     sockaddr_in addr {};
     addr.sin_family = AF_INET;
-    addr.sin_addr.s_addr = htonl(INADDR_ANY);
-    addr.sin_port = htons(port);
+    // Negative ports request a private, relay-only listener.
+    addr.sin_addr.s_addr = htonl(port < 0 ? INADDR_LOOPBACK : INADDR_ANY);
+    addr.sin_port = htons(port < 0 ? -port : port);
     if (bind(listenFd, reinterpret_cast<sockaddr*>(&addr), sizeof(addr)) != 0 || listen(listenFd, 4) != 0) {
         NP_LOG("host: porta %d ocupada (%s)", port, strerror(errno));
         closeFd(listenFd);

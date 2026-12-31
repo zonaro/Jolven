@@ -33,6 +33,7 @@ class TouchControllerSettingsManager(
         val opacity: Float = 1f,
         val transparentBackground: Boolean = false,
         val skin: String = "default",
+        val overlay: String = "",
     )
 
     @Serializable
@@ -44,6 +45,7 @@ class TouchControllerSettingsManager(
         val opacity: Float = 1f,
         val transparentBackground: Boolean = false,
         val skin: String = "default",
+        val overlay: String = "",
         val useSharedAppearance: Boolean = false,
         val leftScale: Float = 1f,
         val rightScale: Float = 1f,
@@ -81,6 +83,7 @@ class TouchControllerSettingsManager(
                     opacity = appearance.opacity,
                     transparentBackground = appearance.transparentBackground,
                     skin = appearance.skin,
+                    overlay = appearance.overlay,
                 )
             } else {
                 settings

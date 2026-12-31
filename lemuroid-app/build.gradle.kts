@@ -25,7 +25,7 @@ android {
         }
         versionCode = 258
         versionName = "1.18.0" // Always remember to update Cores Tag!
-        applicationId = "com.zonaro.lemuroid"
+        applicationId = "br.com.redclaw.jolven"
     }
     flavorDimensions += listOf("opensource", "cores")
 
@@ -113,12 +113,11 @@ android {
             isMinifyEnabled = true
             signingConfig = signingConfigs["release"]
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            resValue("string", "lemuroid_name", "Lemuroid Home")
+            resValue("string", "lemuroid_name", "Jolven")
         }
         getByName("debug") {
-            applicationIdSuffix = ".debug"
             versionNameSuffix = "-DEBUG"
-            resValue("string", "lemuroid_name", "Lemuroid Home Debug")
+            resValue("string", "lemuroid_name", "Jolven")
         }
     }
 
