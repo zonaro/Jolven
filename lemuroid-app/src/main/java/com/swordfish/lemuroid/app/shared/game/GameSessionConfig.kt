@@ -24,6 +24,7 @@ internal object GameSessionConfig {
         settings: SettingsManager,
         requestedVideo: com.swordfish.lemuroid.app.shared.settings.GameVideoSettings,
     ): SessionConfig {
+        com.swordfish.lemuroid.lib.game.LocalCable.clearSession()
         val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val video = requestedVideo.resolve(
             activityManager.isLowRamDevice,

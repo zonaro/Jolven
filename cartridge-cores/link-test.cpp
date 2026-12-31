@@ -47,6 +47,12 @@ int main() {
     right[0]=22;
     save=static_cast<unsigned char*>(retro_get_memory_data(0));
     assert(save[0]==77 && save[8192]==22);
+    std::vector<unsigned char> snapshot(retro_serialize_size());
+    assert(!snapshot.empty() && retro_serialize(snapshot.data(),snapshot.size()));
+    left[0]=0; right[0]=0;
+    assert(retro_unserialize(snapshot.data(),snapshot.size()));
+    save=static_cast<unsigned char*>(retro_get_memory_data(0));
+    assert(save[0]==77 && save[8192]==22);
     retro_unload_game();
     retro_deinit();
     printf("OK: %u dual frames, serial exchange, SRAM round trip\n",frames);

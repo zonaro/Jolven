@@ -9,6 +9,12 @@ import java.nio.ByteOrder
 import java.security.MessageDigest
 
 object LocalCable {
+    @Volatile
+    var sessionId: String? = null
+        private set
+
+    fun clearSession() { sessionId = null }
+
     private fun hash(data: ByteArray) = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
     private fun key(game: Game) = hash((game.systemId + "|" + game.fileUri).toByteArray())
     private fun prefs(context: Context) = context.getSharedPreferences("local-cable", 0)
@@ -56,6 +62,6 @@ object LocalCable {
         validate(left)
         validate(right)
         return ByteBuffer.allocate(8 + left.size + right.size).order(ByteOrder.LITTLE_ENDIAN)
-            .put("LGB2".toByteArray()).putInt(left.size).put(left).put(right).array()
+            .put("LGB2".toByteArray()).putInt(left.size).put(left).put(right).array().also { sessionId = "tgb2/" + hash(it) }
     }
 }

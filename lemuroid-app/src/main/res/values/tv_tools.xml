@@ -1,0 +1,7 @@
+<resources>
+    <string name="tv_tools_library">Full library</string>
+    <string name="tv_tools_apps">All apps</string>
+    <string name="tv_tools_games">Android games</string>
+    <string name="tv_tools_files">File explorer</string>
+    <string name="tv_tools_browser">Web browser</string>
+</resources>

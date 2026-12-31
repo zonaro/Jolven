@@ -6,6 +6,11 @@ enum class TVSettingType(
     val icon: Int,
     val text: Int,
 ) {
+    LIBRARY(R.drawable.ic_more_games, R.string.tv_tools_library),
+    APPS(R.drawable.ic_more_games, R.string.tv_tools_apps),
+    ANDROID_GAMES(R.drawable.ic_more_games, R.string.tv_tools_games),
+    FILES(R.drawable.ic_folder_white_64dp, R.string.tv_tools_files),
+    WEB(R.drawable.ic_cloud_sync_64dp, R.string.tv_tools_browser),
     STOP_RESCAN(R.drawable.ic_stop_white_64dp, R.string.stop),
     RESCAN(R.drawable.ic_refresh_white_64dp, R.string.rescan),
     SHOW_ALL_FAVORITES(R.drawable.ic_more_games, R.string.show_all),

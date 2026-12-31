@@ -525,8 +525,9 @@ bool Netplay::hostBeforeFrame(const Core& core) {
         for (auto& peer : peers) {
             if (!peer->ready || peer->slot > 0 || peer->closed) continue;
             unsigned free = 1;
-            while (free < MAX_PLAYERS && slots[free]) free++;
-            if (free == MAX_PLAYERS) {
+            const unsigned limit = gameId.compare(0, 5, "tgb2/") == 0 ? 2u : MAX_PLAYERS;
+            while (free < limit && slots[free]) free++;
+            if (free == limit) {
                 Writer out;
                 out.put<int32_t>(FULL);
                 send(peer->fd, peer->sendMutex, REJECT, out.data);

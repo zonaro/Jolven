@@ -2,6 +2,9 @@ package com.swordfish.lemuroid.app.tv.home
 
 import android.content.Context
 import android.content.Intent
+import com.swordfish.lemuroid.app.mobile.feature.main.BrowserActivity
+import com.swordfish.lemuroid.app.mobile.feature.main.ExplorerActivity
+import com.swordfish.lemuroid.app.mobile.feature.main.MainActivity
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -81,6 +84,10 @@ class TVHomeFragment : BrowseSupportFragment() {
                                     requireContext().applicationContext,
                                 )
                             TVSettingType.CHOOSE_DIRECTORY -> launchFolderPicker()
+                            TVSettingType.FILES -> startActivity(Intent(requireContext(), ExplorerActivity::class.java))
+                            TVSettingType.WEB -> startActivity(Intent(requireContext(), BrowserActivity::class.java))
+                            TVSettingType.LIBRARY, TVSettingType.APPS, TVSettingType.ANDROID_GAMES ->
+                                startActivity(Intent(requireContext(), MainActivity::class.java).putExtra("tv_page", item.type.name))
                             TVSettingType.SETTINGS -> launchTVSettings()
                             TVSettingType.SHOW_ALL_FAVORITES -> launchFavorites()
                             TVSettingType.SAVE_SYNC ->
@@ -232,6 +239,8 @@ class TVHomeFragment : BrowseSupportFragment() {
                 add(TVSetting(TVSettingType.RESCAN, !indexInProgress))
             }
 
+            listOf(TVSettingType.LIBRARY, TVSettingType.ANDROID_GAMES, TVSettingType.APPS, TVSettingType.FILES, TVSettingType.WEB)
+                .forEach { add(TVSetting(it, true)) }
             add(TVSetting(TVSettingType.CHOOSE_DIRECTORY, !indexInProgress))
             add(TVSetting(TVSettingType.SETTINGS, !indexInProgress))
         }

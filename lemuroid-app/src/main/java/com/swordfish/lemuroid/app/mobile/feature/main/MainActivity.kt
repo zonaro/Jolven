@@ -159,10 +159,12 @@ class MainActivity :
         MainViewModel.Factory(applicationContext, saveSyncManager, coreUpdater)
     }
 
+    private val tvPage = mutableStateOf<String?>(null)
     private val homePress = mutableStateOf(0)
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        tvPage.value = intent.getStringExtra("tv_page")
         if (intent.hasCategory(Intent.CATEGORY_HOME)) {
             setIntent(intent)
             homePress.value++
@@ -178,6 +180,7 @@ class MainActivity :
             SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) tvPage.value = intent.getStringExtra("tv_page")
 
         GlobalScope.safeLaunch {
             reviewManager.initialize(applicationContext)
@@ -197,6 +200,17 @@ class MainActivity :
 
     @Composable
     private fun MainScreen(navController: NavHostController) {
+        val tvRequest = tvPage.value
+        LaunchedEffect(tvRequest) {
+            if (tvRequest != null) {
+                navController.popBackStack(MainRoute.HOME.route, false)
+                when (tvRequest) {
+                    "APPS" -> navController.navigateToRoute(MainRoute.APPS)
+                    "ANDROID_GAMES" -> navController.navigateToRoute(MainRoute.ANDROID)
+                }
+                tvPage.value = null
+            }
+        }
         val homeRequest = homePress.value
         LaunchedEffect(homeRequest) {
             if (homeRequest > 0) navController.popBackStack(MainRoute.HOME.route, false)
