@@ -1,6 +1,7 @@
 package com.swordfish.lemuroid.app.mobile.feature.main
 
 import android.app.AlertDialog
+import androidx.lifecycle.lifecycleScope
 import com.swordfish.lemuroid.lib.game.PatchSession
 import com.swordfish.lemuroid.lib.library.SystemID
 import android.net.Uri
@@ -229,10 +230,11 @@ internal class GameImports(private val host: ImportActivity) {
             setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("keepPatches", checked).apply() }
         }
 
-        fun execute(system: GameSystem?, export: Boolean) {
+        fun execute(system: GameSystem?, export: Boolean, slots: Boolean) {
             val retain = keep.isChecked && !export
             host.work {
                 val (bytes, name, key) = withContext(Dispatchers.IO) {
+                    require(file.length() in 1..(12L * 1024 * 1024))
                     val patch = file.readBytes()
                     val buffer = ByteArrayOutputStream()
                     requireNotNull(resolver.openInputStream(uri)).use { it.copyLimited(buffer, RomPatch.LIMIT.toLong()) }
@@ -245,13 +247,13 @@ internal class GameImports(private val host: ImportActivity) {
                             "A ROM mudou. Use Trocar ROM base para confirmar a revisão."
                         }
                     }
-                    val output = RomPatch.apply(base, patch)
+                    val output = if (slots) byteArrayOf() else RomPatch.apply(base, patch)
                     val identity = PatchSession.key(system?.id?.dbname.orEmpty(), baseHash, patchHash)
                     val names = host.getSharedPreferences("patch-names", 0)
                     val extension = ext(title).filter { it in 'a'..'z' || it in '0'..'9' }.take(12).ifBlank { "bin" }
                     val stableName = names.getString(identity, null) ?: PatchSession.fileName(patchName, identity, extension)
                     names.edit().putString(identity, stableName).apply()
-                    if (!export) {
+                    if (!export && !slots) {
                         val archive = File(host.filesDir, "saved-patches").apply { mkdirs() }
                         val original = File(archive, patchHash)
                         if (!original.exists() || PatchSession.hash(original.readBytes()) != patchHash) {
@@ -267,10 +269,21 @@ internal class GameImports(private val host: ImportActivity) {
                             .putString(stableName, patchHash)
                             .putString("label.$patchHash", safeName(patchName)).apply()
                     }
-                    if (game != null) {
+                    if (!slots && game != null) {
                         remembered.edit().putString(patchHash, uri.toString()).putString("hash.$patchHash", baseHash).apply()
                     }
                     Triple(output, stableName, identity)
+                }
+                if (slots && system != null) {
+                    val variant = Game(
+                        id = -1, fileName = name, fileUri = "", title = name.substringBeforeLast('.'),
+                        systemId = system.id.dbname, developer = null, coverFrontUrl = null, lastIndexedAt = 0L,
+                    )
+                    val sharing = GameSharing(host, host.lifecycleScope)
+                    host.choose("Partidas • $name", listOf("Selecionar ou criar", "Compartilhar save")) {
+                        sharing.slots(variant, it == 1)
+                    }
+                    return@work
                 }
                 if (export || system == null) {
                     val copy = withContext(Dispatchers.IO) { temp().apply { writeBytes(bytes) } }
@@ -282,17 +295,26 @@ internal class GameImports(private val host: ImportActivity) {
             }
         }
 
-        fun selectSystem(export: Boolean) {
+        fun selectSystem(export: Boolean, slots: Boolean = false) {
             if (platforms.size > 1) {
                 host.choose("Escolher plataforma", platforms.map { host.getString(it.titleResId) }) {
-                    execute(platforms[it], export)
+                    execute(platforms[it], export, slots)
                 }
-            } else execute(platforms.firstOrNull(), export)
+            } else execute(platforms.firstOrNull(), export, slots)
         }
 
         val dialog = AlertDialog.Builder(host).setTitle(patchName)
             .setMessage("ROM base: $title\nA original será preservada. Exportar cria uma cópia avulsa.")
-            .setView(keep)
+            .setView(android.widget.LinearLayout(host).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
+                if (platforms.isNotEmpty() && platforms.none { it.id == SystemID.J2ME }) {
+                    addView(keep)
+                    addView(android.widget.Button(host).apply {
+                        text = "Partidas salvas"
+                        setOnClickListener { selectSystem(false, true) }
+                    })
+                }
+            })
             .setNegativeButton("Exportar cópia") { _, _ -> selectSystem(true) }
             .setNeutralButton("Trocar ROM base") { _, _ ->
                 host.pickRom { other, label -> applyPatch(file, patchName, other, label, null) }
