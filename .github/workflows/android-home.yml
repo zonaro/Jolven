@@ -10,6 +10,9 @@ on:
         default: false
 permissions:
   contents: read
+concurrency:
+  group: jolven-apk-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   android:
     outputs:
@@ -33,7 +36,12 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - uses: ./.github/actions/libretrodroid
-      - run: bash gradlew -PjolvenBuild="$GITHUB_RUN_NUMBER" :lemuroid-app:assembleFreeDynamicDebug :lemuroid-app:testFreeDynamicDebugUnitTest --stacktrace
+      - name: Compile with São Paulo calendar version
+        run: |
+          minute=$(($(date +%s) / 60))
+          echo "BUILD_MINUTE=$minute" >> "$GITHUB_ENV"
+          echo "EXPECTED_VERSION=$(TZ=America/Sao_Paulo date -d "@$((minute * 60))" +%y.%m%d.%H%M)" >> "$GITHUB_ENV"
+          bash gradlew -PjolvenMinute="$minute" :lemuroid-app:assembleFreeDynamicDebug :lemuroid-app:testFreeDynamicDebugUnitTest --stacktrace
       - name: Verify signature, version, package and engines
         id: verify
         run: |
@@ -44,9 +52,8 @@ jobs:
           grep -F "application-label:'Jolven'" "$RUNNER_TEMP/identity"
           "$(dirname "$aapt")/apksigner" verify --verbose --print-certs "$apk"
           version=$(jq -er '.elements[0].versionName' "$(dirname "$apk")/output-metadata.json")
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-jolven\.[0-9]+$ ]]
-          [[ "$version" == *"-jolven.$GITHUB_RUN_NUMBER" ]]
-          grep -F "versionCode='$((1000 + GITHUB_RUN_NUMBER))' versionName='$version'" "$RUNNER_TEMP/identity"
+          [[ "$version" == "$EXPECTED_VERSION" ]]
+          grep -F "versionCode='$BUILD_MINUTE' versionName='$version'" "$RUNNER_TEMP/identity"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           unzip -tq "$apk"
           unzip -Z1 "$apk" > "$RUNNER_TEMP/files.txt"

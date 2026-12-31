@@ -159,7 +159,7 @@ A rede local não cifra o tráfego. Não exponha a porta LAN à internet. A sala
 
 ## Atualizações automáticas
 
-Cada push na `master` inicia o [build do APK](https://github.com/zonaro/Jolven/actions/workflows/android-home.yml). Depois dos testes e da verificação da assinatura, o GitHub publica uma [versão de teste](https://github.com/zonaro/Jolven/releases/latest) com o APK, Ocean, Orbit e os hashes SHA-256. A versão Android cresce com o número da execução. O site e o Obtainium usam esse mesmo canal. Para publicar manualmente, execute **Jolven APK** em `master` com **Publish tested APK** marcado.
+Cada push na `master` inicia o [build do APK](https://github.com/zonaro/Jolven/actions/workflows/android-home.yml). Depois dos testes e da verificação da assinatura, o GitHub publica uma [versão de teste](https://github.com/zonaro/Jolven/releases/latest) com o APK, Ocean, Orbit e os hashes SHA-256. O APK e a tag usam `YY.MMDD.HHmm`, no horário de São Paulo no início da compilação. Por exemplo, `27.0105.0907` corresponde a 5 de janeiro de 2027 às 09h07. O `versionCode` interno conta minutos desde a época Unix. O nome do arquivo permanece `Jolven.apk` para manter os links de download. O site e o Obtainium usam esse mesmo canal. Para publicar manualmente, execute **Jolven APK** em `master` com **Publish tested APK** marcado.
 
 ## Compilação
 

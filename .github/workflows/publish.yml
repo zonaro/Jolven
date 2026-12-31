@@ -34,16 +34,21 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          tag="v$VERSION"
+          [[ "$VERSION" =~ ^[0-9]{2}\.[0-9]{4}\.[0-9]{4}$ ]]
+          tag="$VERSION"
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/branches/master" --jq .commit.sha)" != "$GITHUB_SHA" ]]; then
+            echo "Skipping superseded commit $GITHUB_SHA"
+            exit 0
+          fi
           latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
-          if [[ "$latest" =~ -jolven\.([0-9]+)$ ]] && (( BASH_REMATCH[1] > GITHUB_RUN_NUMBER )); then
+          if [[ "$latest" =~ ^[0-9]{2}\.[0-9]{4}\.[0-9]{4}$ && "$latest" > "$tag" ]]; then
             echo "Skipping superseded build ($latest)"
             exit 0
           fi
           if ! gh release view "$tag" >/dev/null 2>&1; then
             gh release create "$tag" Jolven.apk Ocean.json Orbit.zip SHA256SUMS.txt \
-              --target "$GITHUB_SHA" --latest --title "Jolven $VERSION · Teste" \
-              --notes "Android 7+ · ARM64 e x86_64. APK de teste assinado com chave pública de desenvolvimento. Ocean.json é um preset de cores e Orbit.zip é um pacote de controles. [Manual](https://zonaro.github.io/Jolven/guia/) · [Alterações](https://github.com/$GITHUB_REPOSITORY/compare/$latest...$tag)"
+              --target "$GITHUB_SHA" --latest --title "Jolven $VERSION" \
+              --notes "Versão de teste. Android 7+ · ARM64 e x86_64. APK de teste assinado com chave pública de desenvolvimento. Ocean.json é um preset de cores e Orbit.zip é um pacote de controles. [Manual](https://zonaro.github.io/Jolven/guia/) · [Alterações](https://github.com/$GITHUB_REPOSITORY/compare/$latest...$tag)"
           fi
           gh release view "$tag" --json targetCommitish,isDraft,assets | jq -e --arg sha "$GITHUB_SHA" '
             .targetCommitish == $sha and (.isDraft | not) and

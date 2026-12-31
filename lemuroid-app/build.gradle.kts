@@ -1,4 +1,10 @@
 import buildlogic.calculateSha256
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import org.gradle.api.provider.ValueSource
+import org.gradle.api.provider.ValueSourceParameters
 
 plugins {
     id("com.android.application")
@@ -9,6 +15,16 @@ plugins {
     id("androidx.baselineprofile")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// A value source lets Gradle invalidate its configuration cache on a new minute.
+abstract class JolvenBuildMinute : ValueSource<Long, ValueSourceParameters.None> {
+    override fun obtain(): Long = Instant.now().epochSecond / 60L
+}
+
+val jolvenMinute = providers.gradleProperty("jolvenMinute")
+    .map { it.toLong() }
+    .orElse(providers.of(JolvenBuildMinute::class.java) {})
+    .get()
 
 android {
     sourceSets.getByName("main").assets.srcDir(rootProject.file("site/guia"))
@@ -24,9 +40,10 @@ android {
         } else {
             ndk { abiFilters += setOf("armeabi-v7a", "x86") }
         }
-        val buildNumber = providers.gradleProperty("jolvenBuild").orNull?.toInt()
-        versionCode = buildNumber?.let { 1000 + it } ?: 259
-        versionName = "1.18.0" // Always remember to update Cores Tag!
+        versionCode = Math.toIntExact(jolvenMinute)
+        versionName = DateTimeFormatter.ofPattern("yy.MMdd.HHmm", Locale.ROOT)
+            .withZone(ZoneId.of("America/Sao_Paulo"))
+            .format(Instant.ofEpochSecond(jolvenMinute * 60L))
         applicationId = "br.com.redclaw.jolven"
     }
     flavorDimensions += listOf("opensource", "cores")
@@ -118,7 +135,6 @@ android {
             resValue("string", "lemuroid_name", "Jolven")
         }
         getByName("debug") {
-            versionNameSuffix = providers.gradleProperty("jolvenBuild").orNull?.let { "-jolven.$it" } ?: "-DEBUG"
             resValue("string", "lemuroid_name", "Jolven")
         }
     }
