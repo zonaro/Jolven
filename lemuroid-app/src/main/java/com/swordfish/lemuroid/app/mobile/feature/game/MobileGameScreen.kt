@@ -428,12 +428,7 @@ internal fun AlphaControls(
             manager.observeSettings(config.touchControllerID, orientation, density, insets)
         }.collectAsState(TouchControllerSettingsManager.Settings()).value
         val graphic = rememberOverlay(settings.overlay)
-        if (graphic != null) {
-            androidx.compose.ui.viewinterop.AndroidView(factory = { player.surfaceView }, modifier = Modifier.fillMaxSize())
-            GraphicPad(graphic, Modifier.fillMaxSize().alpha(settings.opacity)) { code, pressed ->
-                player.sendKeyEvent(if (pressed) android.view.KeyEvent.ACTION_DOWN else android.view.KeyEvent.ACTION_UP, code)
-            }
-        } else PadKit(
+        PadKit(
             modifier = Modifier.fillMaxSize(),
             onInputEvents = { send(it) },
             hapticFeedbackType = HapticFeedbackType.PRESS,
@@ -442,17 +437,22 @@ internal fun AlphaControls(
         ) {
             ConstraintLayout(
                 modifier = Modifier.fillMaxSize(),
-                constraintSet = GameScreenLayout.buildConstraintSet(landscape, config.allowTouchOverlay),
+                constraintSet = GameScreenLayout.buildConstraintSet(graphic != null || landscape, graphic != null || config.allowTouchOverlay),
             ) {
                 androidx.compose.ui.viewinterop.AndroidView(
                     factory = { player.surfaceView },
                     modifier = Modifier.layoutId(GameScreenLayout.CONSTRAINTS_GAME_VIEW),
                 )
                 val theme = remember(settings) { LemuroidPadTheme(settings.transparentBackground, settings.skin) }
-                CompositionLocalProvider(LocalLemuroidPadTheme provides theme) {
+                if (graphic == null) CompositionLocalProvider(LocalLemuroidPadTheme provides theme) {
                     pads.leftComposable.invoke(this, Modifier.layoutId(GameScreenLayout.CONSTRAINTS_LEFT_PAD).alpha(settings.opacity), settings)
                     pads.rightComposable.invoke(this, Modifier.layoutId(GameScreenLayout.CONSTRAINTS_RIGHT_PAD).alpha(settings.opacity), settings)
                 }
+            }
+        }
+        if (graphic != null) {
+            GraphicPad(graphic, Modifier.fillMaxSize().alpha(settings.opacity)) { code, pressed ->
+                player.sendKeyEvent(if (pressed) android.view.KeyEvent.ACTION_DOWN else android.view.KeyEvent.ACTION_UP, code)
             }
         }
     }

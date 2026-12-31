@@ -67,7 +67,7 @@ class ChannelHandler(
         ChannelLogoUtils.storeChannelLogo(
             appContext,
             channelId,
-            convertToBitmap(appContext, R.mipmap.lemuroid_tv_channel)!!,
+            convertToBitmap(appContext, R.drawable.jolven_logo)!!,
         )
 
         TvContractCompat.requestChannelBrowsable(appContext, channelId)

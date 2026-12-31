@@ -147,7 +147,7 @@ internal fun SkinFiles(value: Appearance, enabled: Boolean, change: (Appearance)
         if (value.overlay.isNotEmpty()) TextButton(enabled = enabled && !loading, onClick = { change(value.copy(overlay = "")) }) { Text("Remover overlay") }
         TextButton(enabled = enabled, onClick = { picker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Importar skin") }
         TextButton(enabled = enabled, onClick = { candidate = SkinPreset.from(value) }) { Text("Editar cores") }
-        TextButton(onClick = { writer.launch("Lemuroid-skin.json") }) { Text("Exportar cores") }
+        TextButton(onClick = { writer.launch("Jolven-skin.json") }) { Text("Exportar cores") }
     }
     if (message.isNotBlank()) Text(message)
     candidate?.let { skin ->

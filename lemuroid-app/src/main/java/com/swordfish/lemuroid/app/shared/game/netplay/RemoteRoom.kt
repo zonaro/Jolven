@@ -48,6 +48,13 @@ internal class RemoteRoom : Closeable {
         resources.clear()
     }
 
+    @Synchronized
+    private fun finish(failed: () -> Unit) {
+        if (closed) return
+        close()
+        failed()
+    }
+
     fun connect(
         server: String,
         code: String,
@@ -88,15 +95,14 @@ internal class RemoteRoom : Closeable {
                     } catch (_: Exception) {
                         // The native peer reports its own disconnect.
                     } finally {
-                        close()
+                        finish(failed)
                     }
                 }
                 tls.inputStream.copyTo(local.getOutputStream())
-                if (!closed) failed()
             } catch (_: Exception) {
-                if (!closed) failed()
+                // Report EOF and transport errors once, except for intentional shutdown.
             } finally {
-                close()
+                finish(failed)
             }
         }
     }

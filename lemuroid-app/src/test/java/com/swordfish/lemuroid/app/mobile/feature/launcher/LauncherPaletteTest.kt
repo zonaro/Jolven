@@ -6,7 +6,7 @@ import org.junit.Test
 
 class LauncherPaletteTest {
     // Cópia de pref_key_launcher_palette_values (keys.xml): o XML não é lido em teste JVM.
-    private val xmlValues = listOf("claro", "escuro", "noite", "console", "retro")
+    private val xmlValues = listOf("claro", "escuro", "noite", "console", "retro", "jolven")
 
     @Test
     fun parsesKnownKey() = assertEquals(LauncherPalette.NOITE, LauncherPalette.parse("noite"))

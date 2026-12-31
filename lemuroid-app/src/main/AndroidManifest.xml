@@ -45,13 +45,13 @@
     <application
         android:name="com.swordfish.lemuroid.app.LemuroidApplication"
         android:allowBackup="true"
-        android:banner="@mipmap/ic_banner"
-        android:icon="@mipmap/lemuroid_launcher"
+        android:banner="@drawable/jolven_banner"
+        android:icon="@mipmap/jolven"
         android:isGame="false"
         android:label="@string/lemuroid_name"
         android:networkSecurityConfig="@xml/network_security_config"
         android:requestLegacyExternalStorage="true"
-        android:roundIcon="@mipmap/lemuroid_launcher_round"
+        android:roundIcon="@mipmap/jolven"
         android:supportsRtl="true"
         android:theme="@style/LemuroidMaterialTheme">
         <activity
@@ -204,7 +204,7 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <activity
             android:name="com.swordfish.lemuroid.app.mobile.feature.main.BrowserActivity"
-            android:label="Navegador Lemuroid"
+            android:label="Navegador Jolven"
             android:exported="true"
             android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"

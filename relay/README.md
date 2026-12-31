@@ -1,0 +1,16 @@
+# Jolven • salas privadas
+
+Use um servidor de confiança com Python 3.11+, DNS e certificado TLS válido para o domínio.
+
+```sh
+python3 server.py --bind 0.0.0.0 --cert /etc/jolven/fullchain.pem --key /etc/jolven/privkey.pem
+```
+
+Permita TCP 55436 no servidor. Restrinja os clientes por firewall se possível. Não é preciso abrir portas no celular. Em ambos os aparelhos, use a mesma ROM, núcleo e versão. No menu de pausa, escolha a partida pela internet e informe o mesmo domínio e porta. O anfitrião gera um código para o convidado. Envie-o por canal privado em até 180 segundos. O servidor vê o tráfego e o convidado recebe o estado do jogo. Não há criptografia ponta a ponta nem servidor público incluído.
+
+Teste local em diretório separado, sem usar a chave de produção
+
+```sh
+openssl req -x509 -newkey rsa:2048 -nodes -keyout test.key -out test.pem -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1
+python3 -m unittest test_server
+```

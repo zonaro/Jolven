@@ -1,13 +1,12 @@
-# Lemuroid
+# Jolven
 
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
-     alt="Get it on F-Droid"
-     height="80">](https://f-droid.org/packages/com.swordfish.lemuroid/)
-[<img src="https://play.google.com/intl/en_us/badges/images/generic/en-play-badge.png"
-     alt="Get it on Google Play"
-     height="80">](https://play.google.com/store/apps/details?id=com.swordfish.lemuroid)
+<img src="docs/jolven.svg" width="112" alt="Jolven">
 
-## Description
+Launcher e emulador Android baseado no [Lemuroid](https://github.com/Swordfish90/Lemuroid) com interfaces do [Cartridge](CARTRIDGE.md). Pacote `br.com.redclaw.jolven`. Exporte os saves da instalação antiga antes de removê-la.
+
+Em Configurações, use **Cor do Jolven** para trocar o destaque e **Interface** para selecionar o visual. [Servidor de partidas privadas](relay/README.md).
+
+## Upstream Lemuroid
 
 Lemuroid is an open-source emulation project for Android based on Libretro. Its main goal is ease of use, good Android integration and a great user experience.
 

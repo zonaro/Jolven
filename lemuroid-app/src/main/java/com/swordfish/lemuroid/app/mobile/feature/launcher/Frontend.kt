@@ -53,19 +53,25 @@ data class LauncherState(
 }
 
 private fun Context.frontend() = getSharedPreferences("frontend", Context.MODE_PRIVATE)
-private val choices = listOf("Lemuroid Default", "Cartridge · Artflix", "Cartridge · PS5", "Cartridge · PS3")
+private val choices = listOf("Jolven Default", "Cartridge · Artflix", "Cartridge · PS5", "Cartridge · PS3")
 
 @Composable
 fun FrontendSelector() {
     val prefs = LocalContext.current.frontend()
     var choice by remember { mutableStateOf(prefs.getInt("theme", 0)) }
-    var palette by remember { mutableStateOf(LauncherPalette.parse(prefs.getString("palette", null))) }
+    var palette by remember { mutableStateOf(LauncherPalette.parse(prefs.getString("palette", "jolven"))) }
+    val accents = listOf("Violeta", "Azul", "Esmeralda", "Rosa", "Sistema")
+    var accent by remember { mutableStateOf(prefs.getInt("accent", 0).coerceIn(accents.indices)) }
     Column {
+        TextButton(onClick = {
+            accent = (accent + 1) % accents.size
+            prefs.edit().putInt("accent", accent).apply()
+        }) { Text("Cor do Jolven • " + accents[accent]) }
         TextButton(onClick = {
             choice = (choice + 1) % choices.size
             prefs.edit().putInt("theme", choice).apply()
         }) { Text("Interface • " + choices[choice]) }
-        if (choice == 1) TextButton(onClick = {
+        if (choice != 0) TextButton(onClick = {
             palette = LauncherPalette.entries[(palette.ordinal + 1) % LauncherPalette.entries.size]
             prefs.edit().putString("palette", palette.key).apply()
         }) { Text("Paleta • " + palette.key) }
@@ -127,7 +133,7 @@ fun Frontend(
         }
     }
     val state = LauncherState(blocks, selected, open, position,
-        LauncherPalette.parse(prefs.getString("palette", null)), tick, gamepad, scanning, backgrounds)
+        LauncherPalette.parse(prefs.getString("palette", "jolven")), tick, gamepad, scanning, backgrounds)
     fun close() { opened = null }
     fun select(i: Int) {
         key = blocks.getOrNull(i)?.key
