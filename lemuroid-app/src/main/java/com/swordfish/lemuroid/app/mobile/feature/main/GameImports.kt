@@ -23,7 +23,7 @@ internal fun safeName(raw: String): String =
     raw.substringAfterLast('/').substringAfterLast('\\').replace(Regex("""[\p{C}:*?"<>|]"""), "_")
         .trim().trim('.').takeLast(140).ifBlank { "download.bin" }
 
-internal fun InputStream.copyLimited(out: OutputStream, limit: Long): Long {
+internal fun InputStream.copyLimited(out: OutputStream, limit: Long, progress: ((Long) -> Unit)? = null): Long {
     val buffer = ByteArray(32768)
     var total = 0L
     while (true) {
@@ -32,13 +32,14 @@ internal fun InputStream.copyLimited(out: OutputStream, limit: Long): Long {
         total += n
         require(total <= limit) { "Arquivo excede o limite de importação" }
         out.write(buffer, 0, n)
+        progress?.invoke(total)
     }
 }
 
 internal class GameImports(private val host: ImportActivity) {
     private val resolver get() = host.contentResolver
     private val limit = 512L * 1024 * 1024
-    private val archives = setOf("7z", "zip", "gz", "tgz", "tar", "xz", "bz2")
+    private val archives = setOf("7z", "zip", "gz", "tgz", "txz", "tbz", "tbz2", "tar", "xz", "bz2")
     private fun ext(name: String) = if (name.endsWith(".p8.png", true)) "p8.png" else name.substringAfterLast('.', "").lowercase()
     private fun systems(name: String) = GameSystem.all().filter { system ->
         (ext(name) in system.supportedExtensions || ext(name) in system.uniqueExtensions) &&
@@ -88,12 +89,12 @@ internal class GameImports(private val host: ImportActivity) {
             else -> file.inputStream().buffered().use { raw ->
                 val inner = when (ext(name)) {
                     "gz", "tgz" -> GZIPInputStream(raw)
-                    "xz" -> XZInputStream(raw, 32768)
-                    "bz2" -> BZip2CompressorInputStream(raw)
+                    "xz", "txz" -> XZInputStream(raw, 32768)
+                    "bz2", "tbz", "tbz2" -> BZip2CompressorInputStream(raw)
                     else -> raw
                 }
                 inner.use { stream ->
-                    if (ext(name) in listOf("tar", "tgz") || name.substringBeforeLast('.').endsWith(".tar", true)) {
+                    if (ext(name) in listOf("tar", "tgz", "txz", "tbz", "tbz2") || name.substringBeforeLast('.').endsWith(".tar", true)) {
                         TarArchiveInputStream(stream).use { tar ->
                             var total = 0L
                             while (true) {

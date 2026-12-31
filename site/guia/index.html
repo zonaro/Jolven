@@ -18,7 +18,7 @@ code{font-size:.92em;color:#bbefe9}pre,table{background:#191527;border-radius:12
 table{width:100%;border-spacing:0;font-size:15px}th,td{text-align:left;vertical-align:top;padding:12px;border-bottom:1px solid #382954}th{color:#c8b4ff}
 :focus-visible{outline:3px solid #bda2fc;outline-offset:2px}
 @media(max-width:760px){.layout{display:block;margin-top:20px}aside{position:static;max-height:none;margin-bottom:28px}nav{columns:2;column-gap:12px}nav a{break-inside:avoid}th,td{padding:7px}body{font-size:16px}table{font-size:14px}}
-@media print{aside,header,.back{display:none}.layout{display:block}*{background:white!important;color:black!important}tr{break-inside:avoid}}
+@media print{aside,header,.back{display:none}.layout{display:block}*{background:white!important;color:black!important}tr{break-inside:avoid}section[hidden]{display:block!important}}
 </style></head>
 <body id="topo"><header><a href="https://zonaro.github.io/Jolven/">Jolven</a><a href="https://zonaro.github.io/Jolven/#downloads">Downloads ↗</a></header>
 <h1>Manual do Jolven</h1>
@@ -37,6 +37,12 @@ Do primeiro jogo à partida em rede. Escolha um capítulo ou busque uma função
 <a href="#controles-e-skins">Controles e skins</a>
 <a href="#saves-e-sincronizacao">Saves e sincronização</a>
 <a href="#multijogador">Multijogador</a>
+<a href="#atualizar">Atualização e migração</a>
+<a href="#traducao">Tradução passo a passo</a>
+<a href="#compactados">Arquivos compactados</a>
+<a href="#gamepad">Gamepad e vibração</a>
+<a href="#desempenho">Vídeo, áudio e desempenho</a>
+<a href="#ocean">Criar uma skin JSON</a>
 <a href="#solucao-de-problemas">Solução de problemas</a>
 <a href="#compilacao">Compilação</a></nav></aside>
 <main><section id="primeira-partida" class="level2">
@@ -48,7 +54,7 @@ Do primeiro jogo à partida em rede. Escolha um capítulo ou busque uma função
 <li>Abra o jogo com internet na primeira vez. Salve pelo menu do próprio jogo, saia e abra de novo para conferir se o progresso foi preservado. Só então importe o restante da coleção.</li>
 </ol>
 <p><strong>Qual ferramenta usar?</strong> Para um arquivo que já está no aparelho, abra <strong>Arquivos</strong>. Para um link ou imagem da internet, use <strong>Web</strong>. Para mudar uma ficha sem mexer na ROM, use <strong>Detalhes</strong>.</p>
-<p>Este guia acompanha o código da branch principal. Recursos marcados como <strong>novos</strong> podem chegar ao APK público depois da atualização do site. Na versão com manual integrado, abra <strong>Arquivos → Manual</strong> ou <strong>Web → ⋮ → Manual do Jolven</strong> mesmo sem rede. Links externos precisam de conexão.</p>
+<p>Este guia acompanha o código da branch principal. Recursos marcados como <strong>novos</strong> podem chegar ao APK público depois da atualização do site. Na versão com manual integrado, abra <strong>Configurações → Manual do Jolven</strong>, <strong>Arquivos → Manual</strong> ou <strong>Web → ⋮ → Manual do Jolven</strong> mesmo sem rede. Links externos precisam de conexão.</p>
 <a class="back" href="#topo">Voltar ao índice ↑</a></section>
 <section id="instalacao" class="level2">
 <h2>Instalação</h2>
@@ -438,6 +444,51 @@ Do primeiro jogo à partida em rede. Escolha um capítulo ou busque uma função
 <p>O endereço padrão retorna apenas a porta TCP em texto simples, por exemplo <code>55436</code>. O cliente abre uma segunda conexão TLS ao mesmo domínio. A descoberta exige HTTP 200 sem redirecionamento. Para usar outro relay, informe <code>domínio:porta</code>. Consulte o <a href="https://github.com/zonaro/Jolven/blob/master/relay/README.md">guia do servidor</a> para instalar o serviço. Se o convite expirar, gere outro.</p>
 </section>
 <a class="back" href="#topo">Voltar ao índice ↑</a></section>
+<section id="atualizar" class="level2"><h2>Atualização e migração</h2>
+
+<p>Em <a href="https://zonaro.github.io/Jolven/#downloads">Downloads</a>, escolha o APK ou use o botão do Obtainium no aparelho com o gerenciador instalado. Se o botão não abrir, adicione a URL do repositório manualmente e selecione Jolven.apk entre os arquivos da release. Compare o SHA-256 do APK com SHA256SUMS.txt da mesma versão para identificar downloads incompletos. A chave de desenvolvimento é pública. Baixe apenas da publicação oficial.</p>
+<p>Se o Android indicar conflito de assinatura, pare e exporte seus saves antes de considerar uma reinstalação. Confira se a versão instalada e a nova vieram da mesma origem.</p>
+<p>Antes de trocar de aparelho, faça uma exportação e confira o ZIP em outro dispositivo. Instale o app, conceda novamente o acesso à pasta de jogos, importe os dados e teste o save pelo menu do jogo antes de remover a instalação anterior.</p>
+<a class="back" href="#topo">Voltar ao índice ↑</a></section>
+<section id="traducao" class="level2"><h2>Tradução passo a passo</h2>
+
+<ol>
+<li>Em <strong>Web → ⋮ → Importar arquivo local</strong>, selecione <code>Traducao.bps</code>. Dentro de um ZIP, escolha <strong>Extrair</strong> na linha do patch.</li>
+<li>Use <strong>Aplicar patch</strong> se solicitado. Se aparecer <strong>ROMs compatíveis por CRC</strong>, confira o jogo. Com <strong>Escolher arquivo</strong>, selecione a base descompactada, por exemplo <code>Aventura.gba</code>. <strong>Salvar patch</strong> guarda o patch para outra hora.</li>
+<li>Confirme a plataforma e o destino. O nome sugerido será <code>Aventura [Traducao].gba</code>. Abra a nova cópia e confira o idioma antes de transferir qualquer save.</li>
+</ol>
+
+<a class="back" href="#topo">Voltar ao índice ↑</a></section>
+<section id="compactados" class="level2"><h2>Arquivos compactados</h2>
+<p>Para trazer um jogo para a biblioteca, abra <strong>Web → Importar arquivo local</strong>. Selecione o pacote, escolha uma entrada compatível e confirme o console. Use <strong>Salvar arquivo original</strong> se quiser preservar o pacote. Para extrair uma pasta inteira, use o explorador.</p><p> O importador lê ZIP, 7z, TAR, TAR.GZ, TAR.XZ, TAR.BZ2, GZip, XZ e BZip2. Limite de 512 MiB por download ou entrada. Selecione um item por vez. O importador limita a análise a 4.096 entradas e o total expandido de TAR ou 7z a 512 MiB. Além de TGZ, a nova compilação reconhece TXZ, TBZ e TBZ2. Arquivos protegidos por senha e extração recursiva não são suportados.</p>
+
+<a class="back" href="#topo">Voltar ao índice ↑</a></section>
+<section id="gamepad" class="level2"><h2>Gamepad e vibração</h2>
+<p>Na configuração do gamepad, confira se o dispositivo está habilitado. Selecione o comando virtual, pressione o botão físico e confira a associação exibida. Teste os gatilhos separadamente em um jogo que use os dois. Se o analógico falhar nas diagonais, experimente o reforço de diagonais. Revise também os atalhos do controle. Anote o mapeamento antes de restaurar os padrões.</p>
+<p>Em <strong>Avançado</strong>, ative a vibração e escolha automático, controle ou aparelho conforme o hardware. Ajuste a sensibilidade da inclinação em jogos compatíveis. O retorno tátil dos botões virtuais é uma preferência separada.</p>
+
+<a class="back" href="#topo">Voltar ao índice ↑</a></section>
+<section id="desempenho" class="level2"><h2>Vídeo, áudio e desempenho</h2>
+
+<p>Desative o modo HD e os filtros, teste o modo de desempenho e compare o mesmo trecho. Se houver folga, aumente a qualidade HD aos poucos. O modo imersivo altera a exibição das barras do Android. Ajuste o espaço inferior se a navegação do sistema interferir nos botões.</p>
+<p>Em <strong>Avançado</strong>, teste o áudio de baixa latência. Se surgirem cortes, volte à configuração anterior. Confira também o limite de cache ao abrir jogos grandes de rede. Antes de restaurar as configurações, registre os ajustes que quer repetir.</p>
+<p>Se a tela ficar preta no motor experimental, desligue Vulkan e teste novamente com o motor padrão. Para isolar a causa, altere uma configuração de cada vez.</p>
+<a class="back" href="#topo">Voltar ao índice ↑</a></section>
+<section id="ocean" class="level2"><h2>Criar uma skin JSON</h2>
+
+<p>Baixe <a href="https://github.com/zonaro/Jolven/releases/latest/download/Ocean.json">Ocean.json</a> ou edite uma cópia deste exemplo em UTF-8, com até 16 KiB.</p>
+<pre><code class="language-json">{
+  &quot;version&quot;: 1,
+  &quot;base&quot;: &quot;#103B55&quot;,
+  &quot;accent&quot;: &quot;#A6FFF1&quot;,
+  &quot;scale&quot;: 0.4,
+  &quot;opacity&quot;: 0.85,
+  &quot;transparentBackground&quot;: false
+}
+</code></pre>
+<p>Use cores diferentes em <code>#RRGGBB</code>. A escala de 0 a 1 representa 75% a 150% do tamanho. A opacidade vai de 0,1 a 1. Use ponto decimal no JSON. O fundo transparente aceita true ou false.</p>
+
+<a class="back" href="#topo">Voltar ao índice ↑</a></section>
 <section id="solucao-de-problemas" class="level2">
 <h2>Solução de problemas</h2>
 <table>
@@ -510,6 +561,11 @@ function search(){
  document.getElementById('count').textContent=hits?hits+' de '+links.length+' capítulos':'Nenhum capítulo. Tente outro termo.';
 }
 input.addEventListener('input',search);
+input.addEventListener('keydown',function(event){
+ if(event.key!=='Enter')return;
+ const hit=chapters.find(s=>!s.hidden);
+ if(hit){event.preventDefault();input.blur();location.hash=hit.id;hit.scrollIntoView()}
+});
 function focusChapter(){
  const target=document.getElementById(location.hash.slice(1));
  if(target && target.closest('[hidden]')){input.value='';search();target.scrollIntoView()}
@@ -517,4 +573,5 @@ function focusChapter(){
 }
 window.addEventListener('hashchange',focusChapter);
 search();focusChapter();
+if(document.body.dataset.topic) location.replace('#'+document.body.dataset.topic);
 </script></body></html>

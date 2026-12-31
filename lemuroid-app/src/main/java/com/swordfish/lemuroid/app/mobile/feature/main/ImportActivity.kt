@@ -33,42 +33,6 @@ import java.net.URI
 import javax.inject.Inject
 
 abstract class ImportActivity : RetrogradeComponentActivity() {
-    @SuppressLint("SetJavaScriptEnabled")
-    internal fun showManual() {
-        val page = WebView(this)
-        // Only the bundled HTML runs here. External links leave this WebView.
-        page.settings.apply {
-            allowFileAccess = false
-            allowContentAccess = false
-            blockNetworkLoads = true
-            javaScriptEnabled = true
-            setSupportZoom(true)
-            builtInZoomControls = true
-            displayZoomControls = false
-        }
-        val origin = "https://appassets.androidplatform.net/guia/"
-        page.webViewClient = object : WebViewClient() {
-            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                val uri = request.url
-                if (uri.toString().substringBefore('#') == origin) return false
-                if (request.isForMainFrame && request.hasGesture() && uri.scheme == "https") {
-                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
-                        .onFailure { toast("Abra o link pelo site do Jolven") }
-                }
-                return true
-            }
-        }
-        val html = assets.open("index.html").bufferedReader().use { it.readText() }
-        page.loadDataWithBaseURL(origin, html, "text/html", "UTF-8", null)
-        val dialog = AlertDialog.Builder(this).setView(page).setPositiveButton("Fechar", null).create()
-        dialog.setOnDismissListener {
-            (page.parent as? ViewGroup)?.removeView(page)
-            page.destroy()
-        }
-        dialog.show()
-        dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-    }
-
     @Inject lateinit var db: RetrogradeDatabase
     private var pendingExport: File? = null
     private var romCallback: ((Uri, String) -> Unit)? = null
@@ -154,4 +118,41 @@ abstract class ImportActivity : RetrogradeComponentActivity() {
         list.setOnItemClickListener { _, _, pos, _ -> dialog.dismiss(); select(indices[pos]) }
         dialog.show()
     }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+internal fun android.content.Context.showManual(topic: String = "") {
+    val page = WebView(this)
+    // Only the bundled HTML runs here. External links leave this WebView.
+    page.settings.apply {
+        allowFileAccess = false
+        allowContentAccess = false
+        blockNetworkLoads = true
+        javaScriptEnabled = true
+        setSupportZoom(true)
+        builtInZoomControls = true
+        displayZoomControls = false
+    }
+    val origin = "https://appassets.androidplatform.net/guia/"
+    page.webViewClient = object : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            val uri = request.url
+            if (uri.toString().substringBefore('#') == origin) return false
+            if (request.isForMainFrame && request.hasGesture() && uri.scheme == "https") {
+                runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                    .onFailure { Toast.makeText(this@showManual, "Abra o link pelo site do Jolven", Toast.LENGTH_LONG).show() }
+            }
+            return true
+        }
+    }
+    val html = assets.open("index.html").bufferedReader().use { it.readText() }
+    val content = if (topic in setOf("arquivos", "navegador")) html.replace("<body ", "<body data-topic=\"$topic\" ") else html
+    page.loadDataWithBaseURL(origin, content, "text/html", "UTF-8", null)
+    val dialog = AlertDialog.Builder(this).setView(page).setPositiveButton("Fechar", null).create()
+    dialog.setOnDismissListener {
+        (page.parent as? ViewGroup)?.removeView(page)
+        page.destroy()
+    }
+    dialog.show()
+    dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
 }

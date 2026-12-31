@@ -8,6 +8,8 @@ Transforme a tela inicial do Android em uma biblioteca de jogos. Reúna ROMs e j
 
 [Instalação](#instalação) · [Biblioteca](#biblioteca) · [Capas e dados](#capas-e-dados) · [Navegador](#navegador) · [Patches](#patches) · [Arquivos](#arquivos) · [Partidas](#partidas) · [Multijogador](#multijogador) · [Compilação](#compilação)
 
+Nas versões com ajuda integrada, abra **Configurações → Manual do Jolven**. Os atalhos de Web e Arquivos abrem o capítulo correspondente mesmo sem internet. [Traduções](https://zonaro.github.io/Jolven/guia/#traducao) · [Gamepad](https://zonaro.github.io/Jolven/guia/#gamepad) · [Desempenho](https://zonaro.github.io/Jolven/guia/#desempenho)
+
 ## Instalação
 
 | Requisito | O que conferir |

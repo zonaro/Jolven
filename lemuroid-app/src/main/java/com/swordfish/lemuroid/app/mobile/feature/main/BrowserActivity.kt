@@ -379,7 +379,7 @@ class BrowserActivity : ImportActivity() {
                         finish()
                     }.setNegativeButton("Cancelar", null).show()
                 14 -> finish()
-                16 -> showManual()
+                16 -> this@BrowserActivity.showManual("navegador")
                 15 -> {
                     if (!profiles) toast("Atualize o Android System WebView para usar perfis")
                     else choose("Perfil • trocar fecha as abas", listOf("Pessoal", "Jogos", "Trabalho")) { target ->

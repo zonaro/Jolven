@@ -24,7 +24,7 @@ android {
         } else {
             ndk { abiFilters += setOf("armeabi-v7a", "x86") }
         }
-        versionCode = 258
+        versionCode = 259
         versionName = "1.18.0" // Always remember to update Cores Tag!
         applicationId = "br.com.redclaw.jolven"
     }
