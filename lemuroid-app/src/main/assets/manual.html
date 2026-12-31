@@ -1,0 +1,387 @@
+<!-- 5e86688fe4941a2bd36ae70f0397473c8d97bb3f0cd83384326e2291c20d8c7a -->
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual do Jolven</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:900px;background:#100d19;color:#eeeaf9;font:17px/1.65 system-ui,sans-serif;padding:5vw;overflow-wrap:anywhere}
+a{color:#c4b5fd}a:focus,input:focus{outline:3px solid #b99afa}nav{display:flex;flex-wrap:wrap;gap:8px}nav a,input{padding:9px 13px;background:#28203d;border-radius:10px;text-decoration:none}input{color:white;width:100%;font:inherit;border:1px solid #9171cf;margin-bottom:16px}
+h1,h2,h3{line-height:1.2}h1{font-size:2.4em}section{border-top:1px solid #433754;padding:18px 0;margin-top:32px}table{display:block;overflow:auto;border-collapse:collapse}td,th{padding:10px;border:1px solid #493d60;text-align:left;min-width:7em;vertical-align:top}th,pre{background:#241d35}pre{padding:12px;white-space:pre-wrap}li{margin-bottom:10px}ol,ul{padding-left:1.4em}
+</style>
+<body id="top">
+<a href="https://zonaro.github.io/Jolven/">Jolven · Site e downloads ↗</a>
+<h1>Manual do Jolven</h1>
+<p>Para começar, escolha uma pasta de jogos em Instalação. Se já configurou o app, vá direto ao assunto pelo índice.</p>
+<input hidden type="search" aria-label="Buscar capítulos" placeholder="Buscar capítulos por palavra">
+<nav aria-label="Índice"><a href="#instalação">Instalação</a><a href="#biblioteca">Biblioteca</a><a href="#capas-e-dados">Capas e dados</a><a href="#navegador">Navegador</a><a href="#patches">Patches</a><a href="#arquivos">Arquivos</a><a href="#partidas">Partidas</a><a href="#multijogador">Multijogador</a><a href="#ajuda-e-diagnóstico">Ajuda e diagnóstico</a><a href="#compilação">Compilação</a><a href="#créditos-origens-e-licenças">Créditos, origens e licenças</a></nav>
+<p role="status"></p>
+<main><section id="instalação"><h2>Instalação</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Requisito</th>
+<th>O que conferir</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Android</td>
+<td>7.0 Nougat ou superior, API mínima 24. Celulares, tablets, portáteis Android e Android TV.</td>
+</tr>
+<tr class="even">
+<td>Processador e sistema</td>
+<td>O APK padrão inclui ARM64 e x86_64. Um processador de 64 bits com Android de 32 bits exige outra compilação.</td>
+</tr>
+<tr class="odd">
+<td>Memória e vídeo</td>
+<td>Cada núcleo tem seus próprios requisitos. Versão mínima do app não garante desempenho em jogos 3D, compatibilidade com Vulkan ou suporte a todos os consoles.</td>
+</tr>
+<tr class="even">
+<td>Identificação</td>
+<td>Jolven · <code>br.com.redclaw.jolven</code> · variante de teste Free Dynamic.</td>
+</tr>
+<tr class="odd">
+<td>Conteúdo</td>
+<td>Use suas próprias ROMs, BIOS e arquivos de sistema. Alguns núcleos precisam de internet no primeiro uso.</td>
+</tr>
+</tbody>
+</table>
+<ol type="1">
+<li>Baixe o APK em Releases ou adicione o repositório <a href="https://github.com/zonaro/Jolven">https://github.com/zonaro/Jolven</a> ao Obtainium.</li>
+<li>Abra o APK. Se solicitado, autorize a instalação dessa fonte no Android. Esta é uma compilação de desenvolvimento.</li>
+<li>Escolha a pasta que contém seus jogos e permita o acesso. Aguarde a indexação das subpastas. A estrutura por console ajuda a resolver extensões ambíguas.</li>
+<li>Abra um jogo. Se o núcleo pedir uma BIOS, confira a seção de BIOS nas configurações, coloque o arquivo correspondente na biblioteca e atualize o índice.</li>
+</ol>
+<p><strong>Migração.</strong> Uma instalação com outro identificador tem dados privados separados. Exporte seus saves no app anterior, mantenha uma cópia fora da pasta do aplicativo e importe no Jolven. Verifique as partidas antes de desinstalar a versão antiga. Permissões e credenciais precisam ser configuradas novamente.</p>
+<a href="#top">↑ Índice</a></section><section id="biblioteca"><h2>Biblioteca</h2>
+<h3 id="tela-inicial-e-android-tv">Tela inicial e Android TV</h3>
+<ul>
+<li>Para usar o botão Início, abra as configurações de aplicativos padrão do Android e escolha <strong>Jolven</strong> como app de início. Para desfazer, selecione o launcher anterior. Alguns fabricantes e TVs restringem essa troca.</li>
+<li><strong>Android</strong> mostra os jogos instalados identificados pelo sistema. <strong>Apps</strong> abre a gaveta dos aplicativos com atividade inicializável visível. Um jogo categorizado incorretamente pode aparecer apenas na gaveta.</li>
+<li>Pesquise por título, marque favoritos e abra jogos recentes. A biblioteca é compartilhada entre as interfaces. Na TV, mantenha o botão de seleção pressionado sobre o jogo para abrir seus detalhes. Alguns sites e seletores de documentos funcionam melhor com mouse ou teclado.</li>
+<li>No carrossel, use o direcional para navegar, <strong>A</strong> para abrir, <strong>B</strong> para voltar, <strong>X</strong> para favorito, <strong>Y</strong> para jogo surpresa, <strong>Start</strong> para configurações e <strong>Select</strong> para pesquisa ou menu contextual. Na lista de consoles, pressione ↑ para alcançar a barra de ferramentas.</li>
+</ul>
+<h3 id="aparência">Aparência</h3>
+<p>Em <strong>Configurações → Interface</strong>, toque para alternar e volte ao início. <strong>Default</strong> prioriza a biblioteca, <strong>Artflix</strong> destaca as artes, <strong>PS5</strong> usa uma faixa de jogos e <strong>PS3</strong> organiza a navegação em eixos. Os nomes dos temas indicam o visual. Não significam emulação desses consoles.</p>
+<p><strong>Cor do Jolven</strong> alterna entre violeta, azul, esmeralda, rosa e sistema. A opção de sistema usa as cores dinâmicas no Android 12+ e recorre ao violeta em versões anteriores. Nos carrosséis, use <strong>Paleta</strong> para alternar entre Jolven, claro, escuro, noite, console e retrô. O efeito varia conforme o tema. Escolha um fundo por console e personalize a arte de cada jogo nos detalhes. Mantenha o acesso ao arquivo de fundo.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Identidade visual</th>
+<th>Cor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Gradiente do símbolo J na Tela</td>
+<td><code>#7C3AED</code> → <code>#8B5CF6</code></td>
+</tr>
+<tr class="even">
+<td>Contraste e áreas selecionadas</td>
+<td><code>#6D28D9</code></td>
+</tr>
+<tr class="odd">
+<td>Destaques sobre fundo escuro</td>
+<td><code>#A78BFA</code></td>
+</tr>
+<tr class="even">
+<td>Texto suave e detalhes</td>
+<td><code>#C4B5FD</code></td>
+</tr>
+</tbody>
+</table>
+<p>A escolha de cor altera a interface. O ícone instalado conserva a identidade padrão e oferece uma camada monocromática para launchers compatíveis com ícones temáticos.</p>
+<h3 id="plataformas">Plataformas</h3>
+<table>
+<thead>
+<tr class="header">
+<th>Família</th>
+<th>Sistemas disponíveis no catálogo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Nintendo</td>
+<td>NES, SNES, Nintendo 64, GameCube, Wii, Game Boy, Game Boy Color, Game Boy Advance, DS e 3DS</td>
+</tr>
+<tr class="even">
+<td>Sega</td>
+<td>Master System, Mega Drive / Genesis, Sega CD, Game Gear, Saturn e Dreamcast</td>
+</tr>
+<tr class="odd">
+<td>Sony</td>
+<td>PlayStation, PlayStation 2 e PSP</td>
+</tr>
+<tr class="even">
+<td>Atari</td>
+<td>2600, 7800 e Lynx</td>
+</tr>
+<tr class="odd">
+<td>Outros consoles</td>
+<td>PC Engine, Neo Geo Pocket e Color, WonderSwan e Color</td>
+</tr>
+<tr class="even">
+<td>Arcade</td>
+<td>FinalBurn Neo e MAME 2003 Plus</td>
+</tr>
+<tr class="odd">
+<td>Outros ambientes</td>
+<td>DOS, J2ME, TIC-80 e PICO-8</td>
+</tr>
+<tr class="even">
+<td>Android</td>
+<td>Execução nativa dos jogos instalados</td>
+</tr>
+</tbody>
+</table>
+<p>A disponibilidade depende da arquitetura, do núcleo e do formato. Em arcade, confira a versão do conjunto de ROMs. Para discos com várias faixas, preserve os arquivos auxiliares e os nomes referenciados. Em <strong>Detalhes</strong>, escolha o núcleo quando houver mais de uma opção. Estados rápidos de núcleos diferentes podem ser incompatíveis.</p>
+<a href="#top">↑ Índice</a></section><section id="capas-e-dados"><h2>Capas e dados</h2>
+<p>Abra <strong>Configurações → Fontes de jogos e capas</strong> ou <strong>Detalhes → Fontes</strong>. Cadastre apenas as fontes que pretende usar. Não publique credenciais em capturas de tela ou relatórios.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Fonte</th>
+<th>Credencial</th>
+<th>Uso</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>IGDB</td>
+<td>Client ID e Client Secret da aplicação Twitch</td>
+<td>Busca de títulos, dados, capas e imagens</td>
+</tr>
+<tr class="even">
+<td>TheGamesDB</td>
+<td>API key</td>
+<td>Dados de catálogo e artes disponíveis</td>
+</tr>
+<tr class="odd">
+<td>SteamGridDB</td>
+<td>API key</td>
+<td>Capas alternativas</td>
+</tr>
+<tr class="even">
+<td>SteamDB</td>
+<td>Nenhuma</td>
+<td>Abre a pesquisa no navegador. Não fornece as capas via API.</td>
+</tr>
+<tr class="odd">
+<td>RetroAchievements</td>
+<td>Usuário e Web API key para consulta, token de login para jogar</td>
+<td>Progresso da conta e conquistas em jogos compatíveis</td>
+</tr>
+</tbody>
+</table>
+<ol type="1">
+<li>Abra <strong>Detalhes → Buscar dados</strong>. A pesquisa começa com o nome do jogo. <strong>Nome da ROM</strong> refaz a consulta com o nome limpo do arquivo.</li>
+<li>Para corrigir uma correspondência, edite <strong>Jogo ou ROM</strong> e toque em <strong>Buscar</strong>. Retire abreviações, região ou versão e confira o resultado antes de aplicar.</li>
+<li>Compare os dados e as imagens retornadas. A disponibilidade de capas, descrições e capturas varia conforme a fonte. Em <strong>Editar</strong>, revise o título, a descrição e os demais campos importados. O título é obrigatório.</li>
+<li>Use <strong>Capa na web</strong> para pesquisar imagens. Mantenha a imagem pressionada e confirme a prévia. Você pode desfazer a troca antes de <strong>Salvar</strong>. A edição altera a ficha local, preservando o arquivo da ROM.</li>
+</ol>
+<a href="#top">↑ Índice</a></section><section id="navegador"><h2>Navegador</h2>
+<p>Abra <strong>Web</strong>. Em <strong>⋮ → Definir como navegador padrão</strong>, escolha o Jolven no Android. Links da web externos usam HTTP ou HTTPS e o app tenta abrir HTTP em HTTPS. Sites exclusivamente HTTP podem falhar. Mantenha o Android System WebView atualizado.</p>
+<ul>
+<li>Abra e feche abas, avance, volte, recarregue, localize texto, compartilhe páginas, consulte o histórico e gerencie favoritos. Em links, mantenha pressionado para abrir em outra aba, baixar ou compartilhar.</li>
+<li>Alterne a versão móvel e a versão para computador, controle JavaScript e cookies de terceiros. Bloqueá-los pode impedir logins e downloads.</li>
+<li>Quando o WebView oferece múltiplos perfis, <strong>Pessoal</strong>, <strong>Jogos</strong> e <strong>Trabalho</strong> separam cookies, dados de sites, histórico, favoritos e downloads. Trocar de perfil fecha abas. Limpar dados preserva favoritos e arquivos baixados.</li>
+</ul>
+<h3 id="automações-de-imagens-e-downloads">Automações de imagens e downloads</h3>
+<table>
+<thead>
+<tr class="header">
+<th>Ação</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Segurar uma imagem → Definir como papel de parede</td>
+<td>Confira a prévia e confirme a alteração no dispositivo.</td>
+</tr>
+<tr class="even">
+<td>Aplicar como capa de jogo</td>
+<td>Escolha o jogo da biblioteca e confirme a imagem.</td>
+</tr>
+<tr class="odd">
+<td>Aplicar como plano de fundo de jogo</td>
+<td>Personalize a ficha e os temas que apresentam fundos.</td>
+</tr>
+<tr class="even">
+<td>Salvar imagem</td>
+<td>Escolha um destino para guardar uma cópia.</td>
+</tr>
+<tr class="odd">
+<td>Confirmar download</td>
+<td>O app guarda o arquivo no perfil e oferece análise de ROMs ou patches compatíveis.</td>
+</tr>
+<tr class="even">
+<td>Downloads → Analisar e importar</td>
+<td>Repita a análise sem baixar novamente. Também é possível exportar ou excluir o arquivo.</td>
+</tr>
+<tr class="odd">
+<td>Importar arquivo local</td>
+<td>Use o mesmo fluxo para arquivos que já estão no aparelho.</td>
+</tr>
+</tbody>
+</table>
+<p>As ações de imagem aceitam links diretos HTTPS e imagens embutidas em base64 de até 12 MiB e 48 megapixels. Canvas, URLs blob e páginas que capturam o toque podem impedir a seleção. Mantenha o navegador aberto durante transferências.</p>
+<p><strong>Arquivos compactados.</strong> O importador lê ZIP, 7z, TAR, TAR.GZ, TAR.XZ, TAR.BZ2, GZip, XZ e BZip2. Limite de 512 MiB por download ou entrada. Selecione um item por vez. Arquivos protegidos por senha e extração recursiva não são suportados.</p>
+<p><strong>Destino.</strong> O app cruza a extensão com o catálogo. Quando há mais de um console possível, você decide o destino. Confirme a cópia para a pasta do sistema na raiz da biblioteca. Se faltar acesso de escrita, escolha a raiz novamente. Para outro destino, use <strong>Salvar como</strong>. Atualize a biblioteca se o jogo não aparecer.</p>
+<a href="#top">↑ Índice</a></section><section id="patches"><h2>Patches</h2>
+<p>Para aplicar uma tradução, por exemplo, baixe o patch ou abra o arquivo local, selecione a entrada do arquivo compactado e confirme a ROM base <strong>descompactada</strong>. Confira plataforma e revisão. O Jolven grava o resultado em um novo arquivo e mantém a ROM original.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Formato</th>
+<th>Como escolher a base</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>BPS1 e UPS1</td>
+<td>Busca por tamanho e CRC quando o provedor informa o tamanho. Valida os CRCs da origem, do patch e do resultado.</td>
+</tr>
+<tr class="even">
+<td>IPS</td>
+<td>Escolha manualmente a ROM indicada pelo autor. O formato não identifica de modo confiável a revisão correta.</td>
+</tr>
+<tr class="odd">
+<td>XDelta, XDelta3, VCD e VCDIFF</td>
+<td>Escolha manual. Validação Adler-32 quando presente. Tabela padrão, seções sem compressão ou LZMA2. Sem DJW ou tabelas personalizadas.</td>
+</tr>
+</tbody>
+</table>
+<p>Limites de <strong>12 MiB por patch</strong> e <strong>32 MiB por ROM base</strong>. Se o CRC divergir, confira região, revisão e presença de cabeçalho. Não renomeie a extensão para forçar outro formato. Guarde um backup dos saves e teste a cópia separadamente.</p>
+<a href="#top">↑ Índice</a></section><section id="arquivos"><h2>Arquivos</h2>
+<p>Em <strong>Arquivos → Locais</strong>, abra uma pasta, armazenamento USB ou provedor do Android. Use <strong>Aba B</strong> ou os dois painéis para preparar o destino. Toque em um item para abrir o menu e segure para seleção múltipla.</p>
+<ul>
+<li><strong>Permissões.</strong> Em <strong>Configurações → Acesso a todos os arquivos</strong> ou <strong>Arquivos → Acesso total</strong>, autorize o acesso ao armazenamento compartilhado. No Android 11+ isso abre o acesso especial. No Android 7 a 10 são usadas permissões de armazenamento. Os dados privados de outros apps permanecem protegidos. Para limitar o acesso, use o seletor de pastas.</li>
+<li><strong>Organização.</strong> Crie pastas e textos, copie, mova, compartilhe, renomeie em lote e consulte propriedades. Verifique prévias antes de confirmar. Exclusões são permanentes. Cancelar uma operação não desfaz itens já concluídos.</li>
+<li><strong>Mais.</strong> Favorite pastas, busque nas subpastas, mostre arquivos ocultos, consulte espaço por extensão e encontre duplicados por SHA-256. Confira as cópias antes de excluir.</li>
+<li><strong>Ferramentas.</strong> Crie e extraia ZIP em pastas novas, com até 10 mil entradas, 512 MiB por entrada e 2 GiB no total. O editor UTF-8 salva cópias de entradas de até 512 KiB. O visualizador hexadecimal mostra o primeiro KiB.</li>
+<li><strong>Google Drive.</strong> Na variante Free, use <strong>Locais → Importar do Drive</strong> com o provedor instalado e <strong>Salvar como</strong> para exportar. Na variante Play, a conta de sincronização também pode exportar cópias dos saves privados. Isso requer configurar a autenticação para o pacote e assinatura usados.</li>
+<li><strong>SMB 2/3.</strong> Informe servidor e caminho no formato <code>compartilhamento/subpasta</code>. Explore o NAS, copie arquivos ou adicione à biblioteca. Mantenha o servidor disponível durante a indexação. No Android 8+, núcleos compatíveis leem arquivos virtuais. Os demais usam cache local.</li>
+<li><strong>WebDAV.</strong> Conecte o servidor, navegue pelas pastas, salve uma cópia, analise ROMs e patches ou envie arquivos da pasta local sem substituir os existentes.</li>
+</ul>
+<a href="#top">↑ Índice</a></section><section id="partidas"><h2>Partidas</h2>
+<p><strong>Controles.</strong> Ajuste posição, escala, opacidade e fundo dos botões. Na configuração de entrada, selecione o controle físico e mapeie os botões. L2 e R2 incluem suporte aos eixos de gatilho. Alguns dispositivos enviam L2 como freio. Inclinação e múltiplos controles dependem do sistema emulado.</p>
+<p><strong>Skins.</strong> Na aparência dos controles, importe um <a href="https://github.com/zonaro/Jolven/blob/master/docs/skins/ocean.json">preset JSON</a>, confira a prévia e aplique. Exporte as cores para reutilizar. Para variar por layout, desative o compartilhamento. <strong>Overlay ZIP</strong> aceita um CFG e imagens PNG com botões digitais, combinações e áreas direcionais. Selecione a página adequada à orientação. Limites de 12 MiB compactados e 20 MiB expandidos. <strong>Remover overlay</strong> restaura os controles nativos.</p>
+<p><strong>Vídeo e saves.</strong> Nos núcleos compatíveis, configure filtros LCD/CRT, modo HD, gravação automática, retomada e estados rápidos. Diferencie o save interno do jogo de uma captura de estado do núcleo. Use a exportação e importação de saves para backups e configure uma pasta ou serviço compatível para sincronizar. Evite jogar simultaneamente no mesmo save em dois dispositivos.</p>
+<p><strong>Retrocesso e códigos.</strong> O menu móvel permite retrocesso opcional e um código por sessão local, conforme o núcleo. O histórico registra uma amostra por segundo até 30 amostras ou 16 MiB. Retroceda até cinco amostras por vez. Restauração e códigos são bloqueados em partidas de rede.</p>
+<p><strong>Vulkan e conquistas.</strong> Consulte o progresso em <strong>Detalhes → Conquistas</strong>. Para desbloquear durante a partida, obtenha o token de login e ative a opção de conquistas no motor Alpha. Vulkan também é experimental. O motor alternativo aceita toque e controle físico e grava a memória do cartucho. Desative as duas opções para voltar ao motor padrão com estados rápidos, netplay e Link Cable.</p>
+<a href="#top">↑ Índice</a></section><section id="multijogador"><h2>Multijogador</h2>
+<table>
+<thead>
+<tr class="header">
+<th>Modalidade</th>
+<th>Como usar</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Mesmo aparelho</td>
+<td>Conecte controles e atribua jogadores em um jogo compatível.</td>
+</tr>
+<tr class="even">
+<td>Rede local</td>
+<td>Use a mesma versão do app, núcleo e ROM. Crie uma sala no menu de pausa e entre no segundo dispositivo por descoberta ou IP. Use uma rede de confiança.</td>
+</tr>
+<tr class="odd">
+<td>Internet</td>
+<td>O endereço padrão <a href="https://jolven.redclaw.com.br/relay">https://jolven.redclaw.com.br/relay</a> depende da ativação do serviço. Configure um <a href="https://github.com/zonaro/Jolven/blob/master/relay/README.md">servidor TLS de confiança</a>. Informe o mesmo domínio e porta nos dois aparelhos. Envie o código de convite em privado. Ele expira em 180 segundos.</td>
+</tr>
+<tr class="even">
+<td>Link Cable GB/GBC</td>
+<td>Escolha TGB Dual nos detalhes. Use a mesma ROM ou escolha uma segunda ROM descompactada. Alterne P1/P2 ou conecte dois controles. A dupla possui save separado.</td>
+</tr>
+<tr class="odd">
+<td>Link Cable em LAN</td>
+<td>Abra as duas ROMs na mesma ordem nos dois aparelhos. Em pausa, escolha Link Cable e rede local. Use descoberta ou IPv4 do anfitrião na porta TCP 55435.</td>
+</tr>
+</tbody>
+</table>
+<p>A rede local não cifra o tráfego. Não exponha a porta LAN à internet. A sala pela internet usa um retransmissor privado, sem serviço público incluído. O servidor pode ler o tráfego e o convidado recebe o estado da partida. Use somente com pessoas de confiança.</p>
+<h3 id="quem-grava-a-partida-no-link-cable">Quem grava a partida no Link Cable?</h3>
+<p>Na LAN, o anfitrião joga como P1 e grava o save. O convidado controla P2 e recebe o estado inicial. Para voltar a salvar sua própria partida, saia do jogo e abra uma sessão local. Cada aparelho precisa das ROMs. A rede não envia esses arquivos.</p>
+<a href="#top">↑ Índice</a></section><section id="ajuda-e-diagnóstico"><h2>Ajuda e diagnóstico</h2>
+<p>Abra <strong>Configurações → Manual do Jolven</strong> no celular ou na TV para consultar esta versão sem conexão. Os links externos exigem internet. No site, digite uma palavra como “tradução” ou “BIOS” para filtrar capítulos. Limpe a busca para recuperar o índice completo.</p>
+<h3 id="antes-de-atualizar-ou-trocar-de-aparelho">Antes de atualizar ou trocar de aparelho</h3>
+<ol type="1">
+<li>Salve dentro do jogo, feche a partida e exporte os saves para uma pasta fora do app. Copie também suas ROMs, BIOS e skins separadamente.</li>
+<li>No destino, instale o Jolven, conceda acesso à biblioteca e selecione o mesmo núcleo. Importe o backup.</li>
+<li>Abra o jogo pelo início e carregue a partida pelo menu do próprio jogo. Confira o progresso antes de apagar qualquer cópia. Se houver sincronização, evite que uma pasta vazia substitua os arquivos antigos.</li>
+</ol>
+<h3 id="problemas-frequentes">Problemas frequentes</h3>
+<table>
+<thead>
+<tr class="header">
+<th>Sintoma</th>
+<th>O que verificar primeiro</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>APK não instala</td>
+<td>Confira versão do Android, arquitetura do sistema e assinatura da instalação anterior. Preserve os saves antes de remover o app.</td>
+</tr>
+<tr class="even">
+<td>Jogo ausente</td>
+<td>Verifique se o seletor ainda dá acesso à pasta, se o NAS está conectado e se o formato pertence ao console escolhido. Atualize o índice.</td>
+</tr>
+<tr class="odd">
+<td>Jogo fecha ao abrir</td>
+<td>Teste a ROM original, confira a BIOS e tente o motor padrão com HD desativado.</td>
+</tr>
+<tr class="even">
+<td>Tradução falha</td>
+<td>Compare revisão e região com as instruções do patch. Extraia a ROM base e confira os limites em Patches.</td>
+</tr>
+<tr class="odd">
+<td>Controle desalinhado</td>
+<td>Confira a página do overlay e a orientação. Remova o overlay para testar o layout nativo.</td>
+</tr>
+<tr class="even">
+<td>Sala não aparece</td>
+<td>Confira a rede, o isolamento de clientes do Wi-Fi e o IP local. Para Link Cable, confira também a ordem das ROMs.</td>
+</tr>
+<tr class="odd">
+<td>Progresso sumiu</td>
+<td>Confira o núcleo e se abriu a versão traduzida ou a original. Preserve os arquivos atuais antes de importar um backup.</td>
+</tr>
+</tbody>
+</table>
+<p>Para <a href="https://github.com/zonaro/Jolven/issues">relatar um problema</a>, informe versão do app e do Android, aparelho, núcleo, formato do arquivo e passos para reproduzir. Remova tokens, chaves, endereços privados e códigos de convite. Não anexe ROMs nem BIOS.</p>
+<a href="#top">↑ Índice</a></section><section id="compilação"><h2>Compilação</h2>
+<p>Use JDK 17, Android SDK, NDK 26.1.10909125 e CMake 3.22.1. Reserve espaço para os submódulos e as bibliotecas nativas. A automação de <a href="https://github.com/zonaro/Jolven/blob/master/.github/workflows/android-home.yml">build Android</a> lista as etapas e verifica o pacote, o nome e as duas arquiteturas.</p>
+<pre class="sh"><code>git clone --recursive https://github.com/zonaro/Jolven.git
+cd Jolven
+bash scripts/build-jolven.sh</code></pre>
+<p>O APK fica em <code>dist/Jolven-debug.apk</code>. Para uma instalação pública, use uma assinatura de produção própria e valide em dispositivo real.</p>
+<p>Para atualizar o manual, edite o README a partir de Instalação, execute <code>python3 scripts/manual.py</code> com Pandoc 3 e inclua o HTML gerado no commit. O site e o APK compartilham esse arquivo.</p>
+<a href="#top">↑ Índice</a></section><section id="créditos-origens-e-licenças"><h2>Créditos, origens e licenças</h2>
+<ul>
+<li><a href="https://github.com/Swordfish90/Lemuroid">Lemuroid</a>, de Swordfish90 e colaboradores, é a base do projeto. Emulação com Libretro, LibretroDroid e os respectivos núcleos. Código derivado sob GPLv3, respeitadas as licenças de cada componente.</li>
+<li><a href="https://github.com/soujoaomoraes/Cartridge">Cartridge</a> contribuiu com interfaces, temas, controles, sistemas e partidas em rede. Veja <a href="https://github.com/zonaro/Jolven/blob/master/CARTRIDGE.md">notas da integração</a> e <a href="https://github.com/zonaro/Jolven/blob/master/NETPLAY.md">netplay</a>.</li>
+<li><a href="https://github.com/BetterCallShiv/AlphaLemuroid">AlphaLemuroid</a> e <a href="https://github.com/BetterCallShiv/LibretroDroid">LibretroDroid de BetterCallShiv</a> para IPS e motor alternativo.</li>
+<li><a href="https://github.com/branches78/PlayRetro">PlayRetro</a> para armazenamento de rede e <a href="https://github.com/sybenx/lemuroid-sync">lemuroid-sync</a> para sincronização por pasta.</li>
+<li><a href="https://github.com/zonaro/Mopivo">Mopivo</a> e <a href="https://github.com/aanneion/feather_browser">Feather Browser</a> como referências de navegação. <a href="https://github.com/marcrobledo/RomPatcher.js">RomPatcher.js</a> como referência de formatos.</li>
+<li><a href="https://github.com/SysAdminDoc/FileExplorer">FileExplorer</a> para ferramentas de arquivos e renomeação, sob MIT. Consulte os avisos de licença distribuídos nos módulos, incluindo J2ME Loader e os núcleos externos.</li>
+</ul>
+<a href="#top">↑ Índice</a></section></main>
+<script>
+const field=document.querySelector('input'), links=document.querySelectorAll('nav a');
+const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+field.hidden=false;
+field.oninput=()=>{
+ const words=clean(field.value.trim()).split(/\s+/);
+ let n=0;
+ document.querySelectorAll('section').forEach((s,i)=>{
+  const t=clean(s.textContent);
+  links[i].hidden=s.hidden=!words.every(w=>t.includes(w));
+  if(!s.hidden)n++;
+ });
+ document.querySelector('[role=status]').textContent=field.value?(n?'Capítulos encontrados: '+n:'Nenhum capítulo encontrado. Tente outro termo.'):'';
+};
+</script>
+</body></html>

@@ -54,6 +54,7 @@
         android:roundIcon="@mipmap/jolven"
         android:supportsRtl="true"
         android:theme="@style/LemuroidMaterialTheme">
+        <activity android:name="com.swordfish.lemuroid.app.ManualActivity" android:exported="false" />
         <activity
             android:name="com.swordfish.lemuroid.app.mobile.feature.main.MainActivity"
             android:launchMode="singleTask"

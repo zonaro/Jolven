@@ -77,6 +77,7 @@ private fun SettingsScreenContent(
             .collectAsState(false)
             .value
 
+    val manualContext = LocalContext.current
     val showSources = remember { mutableStateOf(false) }
     if (showSources.value) {
         com.swordfish.lemuroid.app.mobile.feature.main.ProviderSettings { showSources.value = false }
@@ -87,6 +88,11 @@ private fun SettingsScreenContent(
             com.swordfish.lemuroid.app.mobile.feature.main.FileAccessSettings()
         }
         LemuroidSettingsGroup {
+            LemuroidSettingsMenuLink(
+                title = { Text("Manual do Jolven") },
+                subtitle = { Text("Consultar sem internet") },
+                onClick = { com.swordfish.lemuroid.app.ManualActivity.open(manualContext) },
+            )
             LemuroidSettingsMenuLink(
                 title = { Text("Fontes de jogos e capas") },
                 subtitle = { Text("IGDB, TheGamesDB e SteamGridDB") },

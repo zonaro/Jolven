@@ -6,7 +6,7 @@ Transforme a tela inicial do Android em uma biblioteca de jogos. Reúna ROMs e j
 
 **[Baixar APK de teste](https://github.com/zonaro/Jolven/releases/latest/download/Jolven.apk)** · [Downloads e Obtainium](https://zonaro.github.io/Jolven/#downloads) · [Ocean](https://github.com/zonaro/Jolven/releases/latest/download/Ocean.json) · [Orbit](https://github.com/zonaro/Jolven/releases/latest/download/Orbit.zip) · [Relatar problema](https://github.com/zonaro/Jolven/issues)
 
-[Instalação](#instalação) · [Biblioteca](#biblioteca) · [Capas e dados](#capas-e-dados) · [Navegador](#navegador) · [Patches](#patches) · [Arquivos](#arquivos) · [Partidas](#partidas) · [Multijogador](#multijogador) · [Compilação](#compilação)
+[Manual no site](https://zonaro.github.io/Jolven/manual.html) · [Instalação](#instalação) · [Biblioteca](#biblioteca) · [Capas e dados](#capas-e-dados) · [Navegador](#navegador) · [Patches](#patches) · [Arquivos](#arquivos) · [Partidas](#partidas) · [Multijogador](#multijogador) · [Compilação](#compilação)
 
 ## Instalação
 
@@ -155,6 +155,34 @@ Em **Arquivos → Locais**, abra uma pasta, armazenamento USB ou provedor do And
 
 A rede local não cifra o tráfego. Não exponha a porta LAN à internet. A sala pela internet usa um retransmissor privado, sem serviço público incluído. O servidor pode ler o tráfego e o convidado recebe o estado da partida. Use somente com pessoas de confiança.
 
+### Quem grava a partida no Link Cable?
+
+Na LAN, o anfitrião joga como P1 e grava o save. O convidado controla P2 e recebe o estado inicial. Para voltar a salvar sua própria partida, saia do jogo e abra uma sessão local. Cada aparelho precisa das ROMs. A rede não envia esses arquivos.
+
+## Ajuda e diagnóstico
+
+Abra **Configurações → Manual do Jolven** no celular ou na TV para consultar esta versão sem conexão. Os links externos exigem internet. No site, digite uma palavra como “tradução” ou “BIOS” para filtrar capítulos. Limpe a busca para recuperar o índice completo.
+
+### Antes de atualizar ou trocar de aparelho
+
+1. Salve dentro do jogo, feche a partida e exporte os saves para uma pasta fora do app. Copie também suas ROMs, BIOS e skins separadamente.
+2. No destino, instale o Jolven, conceda acesso à biblioteca e selecione o mesmo núcleo. Importe o backup.
+3. Abra o jogo pelo início e carregue a partida pelo menu do próprio jogo. Confira o progresso antes de apagar qualquer cópia. Se houver sincronização, evite que uma pasta vazia substitua os arquivos antigos.
+
+### Problemas frequentes
+
+| Sintoma | O que verificar primeiro |
+| --- | --- |
+| APK não instala | Confira versão do Android, arquitetura do sistema e assinatura da instalação anterior. Preserve os saves antes de remover o app. |
+| Jogo ausente | Verifique se o seletor ainda dá acesso à pasta, se o NAS está conectado e se o formato pertence ao console escolhido. Atualize o índice. |
+| Jogo fecha ao abrir | Teste a ROM original, confira a BIOS e tente o motor padrão com HD desativado. |
+| Tradução falha | Compare revisão e região com as instruções do patch. Extraia a ROM base e confira os limites em Patches. |
+| Controle desalinhado | Confira a página do overlay e a orientação. Remova o overlay para testar o layout nativo. |
+| Sala não aparece | Confira a rede, o isolamento de clientes do Wi-Fi e o IP local. Para Link Cable, confira também a ordem das ROMs. |
+| Progresso sumiu | Confira o núcleo e se abriu a versão traduzida ou a original. Preserve os arquivos atuais antes de importar um backup. |
+
+Para [relatar um problema](https://github.com/zonaro/Jolven/issues), informe versão do app e do Android, aparelho, núcleo, formato do arquivo e passos para reproduzir. Remova tokens, chaves, endereços privados e códigos de convite. Não anexe ROMs nem BIOS.
+
 ## Compilação
 
 Use JDK 17, Android SDK, NDK 26.1.10909125 e CMake 3.22.1. Reserve espaço para os submódulos e as bibliotecas nativas. A automação de [build Android](.github/workflows/android-home.yml) lista as etapas e verifica o pacote, o nome e as duas arquiteturas.
@@ -166,6 +194,8 @@ bash scripts/build-jolven.sh
 ```
 
 O APK fica em `dist/Jolven-debug.apk`. Para uma instalação pública, use uma assinatura de produção própria e valide em dispositivo real.
+
+Para atualizar o manual, edite o README a partir de Instalação, execute `python3 scripts/manual.py` com Pandoc 3 e inclua o HTML gerado no commit. O site e o APK compartilham esse arquivo.
 
 ## Créditos, origens e licenças
 

@@ -100,6 +100,18 @@ class TVSettingsFragment : LeanbackPreferenceFragmentCompat() {
             SharedPreferencesHelper.getSharedPreferencesDataStore(requireContext())
         setPreferencesFromResource(R.xml.tv_settings, rootKey)
 
+        if (rootKey == null) {
+            preferenceScreen?.addPreference(
+                Preference(requireContext()).apply {
+                    title = "Manual do Jolven"
+                    setOnPreferenceClickListener {
+                        com.swordfish.lemuroid.app.ManualActivity.open(requireContext())
+                        true
+                    }
+                },
+            )
+        }
+
         getCoresSelectionScreen()?.let {
             coresSelectionPreferences.addCoresSelectionPreferences(it)
         }
