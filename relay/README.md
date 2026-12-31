@@ -1,3 +1,7 @@
+## Descoberta de porta do Jolven
+
+O cliente consulta `GET https://jolven.redclaw.com.br/relay` sem redirecionamento. Responda com HTTP 200 e texto simples contendo somente `55436` (ou a porta TCP escolhida). O cliente conecta por TLS diretamente a jolven.redclaw.com.br nessa porta, usando o protocolo LR1. É necessário DNS direto ou proxy TCP com certificado válido. A URL HTTPS não transporta as partidas. Para outro servidor informe domínio:porta no app.
+
 # Jolven • salas privadas
 
 Use um servidor de confiança com Python 3.11+, DNS e certificado TLS válido para o domínio.

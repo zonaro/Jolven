@@ -11,11 +11,43 @@ import javax.net.ssl.SSLSocketFactory
 import kotlin.concurrent.thread
 
 internal object Invite {
+    const val DEFAULT_URL = "https://jolven.redclaw.com.br/relay"
+    private fun discovery(value: String) = value == DEFAULT_URL || value == DEFAULT_URL.removePrefix("https://")
+
+    // Discovery can select a port, never redirect game state to a different host.
+    fun resolve(value: String): Pair<String, Int> {
+        val target = requireNotNull(endpoint(value))
+        if (!discovery(value)) return target
+        val request = java.net.URL(DEFAULT_URL).openConnection() as javax.net.ssl.HttpsURLConnection
+        try {
+            request.connectTimeout = 8000
+            request.readTimeout = 8000
+            request.instanceFollowRedirects = false
+            check(request.responseCode == 200)
+            val port = request.inputStream.bufferedReader().use { reader ->
+                val buffer = CharArray(12)
+                var length = 0
+                while (length < buffer.size) {
+                    val count = reader.read(buffer, length, buffer.size - length)
+                    if (count < 0) break
+                    length += count
+                }
+                require(length < buffer.size)
+                String(buffer, 0, length).trim().toInt()
+            }
+            require(port in 1..65535)
+            return target.first to port
+        } finally {
+            request.disconnect()
+        }
+    }
+
     fun newCode(): String = ByteArray(16).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
 
     fun valid(code: String) = code.matches(Regex("[a-f0-9]{32}"))
 
     fun endpoint(value: String): Pair<String, Int>? {
+        if (discovery(value)) return "jolven.redclaw.com.br" to 55436
         val host = value.substringBefore(':')
         val port = value.substringAfter(':', "55436").toIntOrNull() ?: return null
         if (port !in 1..65535 || host.length !in 1..253) return null
@@ -65,7 +97,7 @@ internal class RemoteRoom : Closeable {
         thread(name = "room-connect", isDaemon = true) {
             try {
                 require(Invite.valid(code))
-                val (name, port) = requireNotNull(Invite.endpoint(server))
+                val (name, port) = Invite.resolve(server)
                 val raw = track(Socket())
                 raw.tcpNoDelay = true
                 raw.connect(InetSocketAddress(name, port), 10000)

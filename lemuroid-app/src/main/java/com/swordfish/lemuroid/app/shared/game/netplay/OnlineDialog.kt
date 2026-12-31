@@ -17,7 +17,7 @@ internal fun onlineDialog(context: Context, game: Game, done: () -> Unit) {
         isSaveEnabled = false
         form.addView(this)
     }
-    val server = field("Servidor TLS · domínio:porta", prefs.getString("host", "").orEmpty())
+    val server = field("Relay Jolven ou domínio:porta", prefs.getString("host", null).orEmpty().ifBlank { Invite.DEFAULT_URL })
     val code = field("Código recebido para entrar", "")
     form.addView(TextView(context).apply {
         text = "Use um servidor e um jogador de confiança. Ambos recebem o estado e o save da partida. Ao criar, copie o convite e envie ao outro jogador. Expira em 3 minutos."
