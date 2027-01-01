@@ -133,7 +133,15 @@ internal class AlphaPlay(
         val bytes = if (ready) runCatching { view?.serializeSRAM() }.getOrNull() else null
         scope.launch {
             lock.withLock {
-                if (bytes != null && bytes.isNotEmpty()) host.savesManager.setSaveRAM(game, requireNotNull(bytes))
+                if (bytes != null && bytes.isNotEmpty()) {
+                    try {
+                        host.savesManager.setSaveRAM(game, requireNotNull(bytes))
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        notice(host.getString(com.swordfish.lemuroid.R.string.jolven_save_failed))
+                    }
+                }
             }
             if (close) finish()
         }

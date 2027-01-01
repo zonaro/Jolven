@@ -16,4 +16,10 @@
     <string name="cleanrom_driving">Modo de direção</string>
     <string name="cleanrom_failed">Não foi possível confirmar a alteração. Verifique as configurações do aparelho.</string>
     <string name="cleanrom_missing">Indisponível</string>
+    <string name="cleanrom_cable">Cabo HDMI conectado</string>
+    <string name="cleanrom_depth">Profundidade de cor HDMI</string>
+    <string name="cleanrom_space">Espaço de cores HDMI</string>
+    <string name="cleanrom_scale">Escala HDMI</string>
+    <string name="cleanrom_fallback">O firmware pode bloquear o atalho. Se isso acontecer, abriremos as configurações do Android.</string>
+    <string name="cleanrom_native">Resolução e ajustes protegidos</string>
 </resources>

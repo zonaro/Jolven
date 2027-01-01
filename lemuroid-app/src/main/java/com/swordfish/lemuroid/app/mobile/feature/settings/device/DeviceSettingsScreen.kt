@@ -1,6 +1,5 @@
 package com.swordfish.lemuroid.app.mobile.feature.settings.device
 
-import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -52,13 +51,9 @@ fun DeviceSettingsScreen(
     ) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp)) {
             TextButton(onClick = {
-                val intent = Intent("com.android.settings.cleanrom.CleanROMSettings")
-                    .setPackage("com.android.settings")
-                    .addCategory(Intent.CATEGORY_DEFAULT)
-                runCatching { native.launch(intent) }.recoverCatching {
-                    native.launch(Intent().setClassName("com.android.settings", "com.android.settings.Settings\$CleanROMSettingsActivity"))
-                }.onFailure { notifyUser(R.string.device_settings_error_open_cleanrom) }
+                context.openCleanRom { native.launch(it) }
             }) { Text(stringResource(R.string.device_settings_title_open_cleanrom)) }
+            if (!context.cleanRomAvailable()) Text(stringResource(R.string.cleanrom_fallback))
             if (!writable) {
                 Text(stringResource(R.string.cleanrom_read_only))
                 TextButton(onClick = {
@@ -69,6 +64,10 @@ fun DeviceSettingsScreen(
             values.forEach { (key, raw) ->
                 val label = when (key) {
                     "hdmi_enable_status" -> R.string.device_settings_title_hdmi_enable
+                    "hdmi_cable_plugged" -> R.string.cleanrom_cable
+                    "hdmi_deep_color" -> R.string.cleanrom_depth
+                    "hdmi_color_space" -> R.string.cleanrom_space
+                    "hdmi_video_scale" -> R.string.cleanrom_scale
                     "hdmi_video_resolution" -> R.string.device_settings_title_hdmi_video_resolution
                     "show_netspeed" -> R.string.device_settings_title_net_speed
                     "show_percentage" -> R.string.device_settings_title_battery_percentage

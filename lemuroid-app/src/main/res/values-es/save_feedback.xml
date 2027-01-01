@@ -1,0 +1,4 @@
+<resources>
+    <string name="jolven_save_failed">Error al guardar. Comprueba el espacio disponible y vuelve a intentarlo.</string>
+    <string name="jolven_state_failed">No se pudo capturar el estado automático. Se continuará guardando el cartucho.</string>
+</resources>

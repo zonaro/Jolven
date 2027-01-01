@@ -1,0 +1,4 @@
+<resources>
+    <string name="jolven_save_failed">Save failed. Check available storage and try again.</string>
+    <string name="jolven_state_failed">Could not capture the automatic state. Cartridge saving will continue.</string>
+</resources>

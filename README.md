@@ -38,7 +38,7 @@ Nas versões com ajuda integrada, abra **Configurações → Manual do Jolven**.
 
 ### GPD XD Plus com CleanROM
 
-Em aparelhos GPD cujo modelo contém XD Plus e cuja versão de sistema contém CleanROM, **Configurações → Dispositivo (CleanROM)** exibe os ajustes disponíveis sem root. Alterar a saída HDMI ou o modo de direção requer autorização do Android. A resolução é exibida como código do firmware. Para alterações avançadas use o atalho nativo. [Manual do dispositivo](https://zonaro.github.io/Jolven/guia/#cleanrom).
+Em aparelhos GPD cujo modelo contém XD Plus e cuja versão de sistema contém CleanROM, **Configurações → Dispositivo (CleanROM)** exibe os ajustes disponíveis sem root. Alterar a saída HDMI ou o modo de direção requer autorização do Android. A resolução é exibida como código do firmware. O item **Abrir configurações da CleanROM** tenta o atalho nativo e, se ele estiver bloqueado, abre as configurações gerais do Android. [Chaves de sistema e roteiro de testes](docs/CleanROM.md). [Manual do dispositivo](https://zonaro.github.io/Jolven/guia/#cleanrom).
 
 ### Aparência
 

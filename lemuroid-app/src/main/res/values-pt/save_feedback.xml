@@ -1,0 +1,4 @@
+<resources>
+    <string name="jolven_save_failed">Falha ao salvar. Confira o espaço disponível e tente novamente.</string>
+    <string name="jolven_state_failed">Falha ao capturar o estado automático. A gravação do cartucho continuará.</string>
+</resources>

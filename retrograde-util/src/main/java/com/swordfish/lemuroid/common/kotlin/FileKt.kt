@@ -186,3 +186,20 @@ private fun OutputStream.makeNonClosable(): OutputStream =
 
         override fun close() = flush()
     }
+
+// AtomicFile.openRead restores the last committed .bak on Android 7–10.
+// Checking File.exists() first would hide a save interrupted before recreation.
+fun File.committedSaveInfo(): Pair<Boolean, Long> =
+    try {
+        AtomicFile(this).openRead().use { (it.channel.size() > 0L) to lastModified() }
+    } catch (_: java.io.FileNotFoundException) {
+        false to 0L
+    }
+
+fun File.readCommittedSave(): ByteArray? =
+    try {
+        AtomicFile(this).openRead().use { it.readBytes() }.takeIf { it.isNotEmpty() }
+    } catch (error: java.io.FileNotFoundException) {
+        if (exists() || File("${path}.bak").exists()) throw error
+        null
+    }
