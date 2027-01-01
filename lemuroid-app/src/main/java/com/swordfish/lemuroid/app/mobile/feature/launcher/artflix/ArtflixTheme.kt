@@ -82,7 +82,7 @@ object ArtflixTheme : LauncherTheme {
 
         ArtflixFrame(
             colors = colors,
-            art = LauncherArt.bigArt(featured?.coverFrontUrl),
+            art = LauncherArt.bigArtForGame(featured),
             artFallback = console,
             sideArt = state.artOf(block),
             wallpaper = state.wallpaperOf(block),
@@ -113,7 +113,7 @@ object ArtflixTheme : LauncherTheme {
                             block = tile,
                             // Bloco de console (não é miniatura de jogo): a tela de jogo cabe no formato largo;
                             // a capa ficava cortada, com o nome do console de lado (visto no emulador, spec 0011).
-                            art = LauncherArt.tileArt(featuredGame(tile, 0)?.coverFrontUrl),
+                            art = LauncherArt.tileArtForGame(featuredGame(tile, 0)),
                             selected = isSelected,
                             accent = colors.accent,
                             s = s,

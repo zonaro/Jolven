@@ -19,11 +19,13 @@
 
 package com.swordfish.lemuroid.lib.library
 
+import android.content.Context
 import android.net.Uri
 import com.swordfish.lemuroid.common.coroutines.batchWithSizeAndTime
 import com.swordfish.lemuroid.lib.bios.BiosManager
 import com.swordfish.lemuroid.lib.bios.CartridgeBios
 import com.swordfish.lemuroid.lib.library.covers.CustomCoverManager
+import com.swordfish.lemuroid.lib.library.covers.FolderArtworkScanner
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.lib.library.db.entity.DataFile
 import com.swordfish.lemuroid.lib.library.db.entity.Game
@@ -52,6 +54,7 @@ import timber.log.Timber
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LemuroidLibrary(
+    private val context: Context,
     private val retrogradedb: RetrogradeDatabase,
     private val storageProviderRegistry: Lazy<StorageProviderRegistry>,
     private val gameMetadataProvider: Lazy<GameMetadataProvider>,
@@ -84,6 +87,7 @@ class LemuroidLibrary(
                 return@flow
             }
 
+            FolderArtworkScanner.invalidate()
             val executionTime = System.currentTimeMillis() - startedAtMs
             Timber.i("Library indexing completed in: $executionTime ms")
         }
@@ -333,14 +337,20 @@ class LemuroidLibrary(
                 storageFile.name
             }
 
-        return Game(
-            fileName = fileName,
-            fileUri = groupedStorageFile.primaryFile.uri.toString(),
-            title = gameMetadata.name ?: groupedStorageFile.primaryFile.name,
-            systemId = gameSystem.id.dbname,
-            developer = gameMetadata.developer,
-            coverFrontUrl = gameMetadata.thumbnail,
-            lastIndexedAt = lastIndexedAt,
+        val game =
+            Game(
+                fileName = fileName,
+                fileUri = groupedStorageFile.primaryFile.uri.toString(),
+                title = gameMetadata.name ?: groupedStorageFile.primaryFile.name,
+                systemId = gameSystem.id.dbname,
+                developer = gameMetadata.developer,
+                coverFrontUrl = gameMetadata.thumbnail,
+                lastIndexedAt = lastIndexedAt,
+            )
+        // Folder artwork is explicit art supplied alongside the game; for newly indexed games it
+        // takes precedence over generic DB thumbnails. Existing games keep their manual edits.
+        return game.copy(
+            coverFrontUrl = FolderArtworkScanner.find(context, game).cover ?: game.coverFrontUrl,
         )
     }
 
