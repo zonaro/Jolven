@@ -1,9 +1,9 @@
-name: Audit branches
+name: Review branch changes
 on: push
 permissions:
   contents: read
 jobs:
-  audit:
+  review:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -12,11 +12,19 @@ jobs:
           persist-credentials: false
       - run: |
           git for-each-ref --format='%(refname:short)' refs/remotes/origin | while read -r b; do
+            [[ "$b" != origin && "$b" != origin/master ]] || continue
+            short=$(git rev-parse --short=12 "$b")
+            subject=$(git log -1 --format='%as %s' "$b" | cut -c1-100)
             if git merge-base --is-ancestor "$b" origin/master; then
-              echo "AUDIT merged $b"
-            else
-              result=clean
-              git merge-tree --write-tree "$b" origin/master >/dev/null || result=conflict
-              echo "AUDIT $result $b $(git rev-list --count origin/master.."$b") $(git log -1 --format='%cs %s' "$b" | cut -c1-80)"
+              echo "REPORT|$b|$short|ancestor|$subject"
+              continue
             fi
+            base=$(git merge-base origin/master "$b")
+            result=clean
+            git merge-tree --write-tree origin/master "$b" > /tmp/tree || result=conflict
+            total=$(git diff --name-only "$base" "$b" | wc -l)
+            conflicts=$(grep '^CONFLICT' /tmp/tree | cut -c 1-500 | sed 's/.*\///' | head -3 | paste -sd ',')
+            paths=$(git diff --name-only "$base" "$b" | sed 's/.*\///' | sort -u | head -4 | paste -sd ',')
+            unique=$(git cherry origin/master "$b" | grep -c '^+' || true)
+            echo "REPORT|$b|$short|$result|$subject|$total|$unique|$paths|$conflicts"
           done
