@@ -5,8 +5,8 @@ import android.provider.Settings
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
 import com.swordfish.lemuroid.common.kotlin.committedSaveInfo
-import com.swordfish.lemuroid.common.kotlin.readCommittedSave
 import com.swordfish.lemuroid.common.kotlin.readBytesUncompressedAtomic
+import com.swordfish.lemuroid.common.kotlin.readCommittedSave
 import com.swordfish.lemuroid.common.kotlin.writeBytesCompressedAtomic
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -38,7 +38,11 @@ class DeviceIntegrationTest {
         }
         assertEquals(13, model.values.value.size)
         assertEquals(Settings.System.canWrite(app), model.canWriteSystemSettings())
-        Log.i("JolvenTest", "CleanROM: readable=${model.values.value.values.count { it != null }}, resolves=${app.cleanRomAvailable()}")
+        val readable = model.values.value.values.count { it != null }
+        Log.i(
+            "JolvenTest",
+            "CleanROM: readable=$readable, resolves=${app.cleanRomAvailable()}",
+        )
         var launched = false
         instrumentation.runOnMainSync {
             app.openCleanRom { intent ->
