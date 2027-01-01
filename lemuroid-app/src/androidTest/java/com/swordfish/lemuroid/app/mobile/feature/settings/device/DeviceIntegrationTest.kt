@@ -38,9 +38,10 @@ class DeviceIntegrationTest {
         }
         assertEquals(13, model.values.value.size)
         assertEquals(Settings.System.canWrite(app), model.canWriteSystemSettings())
-        val readable = model.values.value
-            .values
-            .count { it != null }
+        val readable =
+            model.values.value
+                .values
+                .count { it != null }
         Log.i(
             "JolvenTest",
             "CleanROM: readable=$readable, resolves=${app.cleanRomAvailable()}",
