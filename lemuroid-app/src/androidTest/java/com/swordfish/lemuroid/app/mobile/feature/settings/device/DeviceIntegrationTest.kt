@@ -57,6 +57,29 @@ class DeviceIntegrationTest {
     }
 
     @Test
+    fun refusesWriteWithoutPermission() {
+        val model = DeviceSettingsViewModel(app, DeviceSettingsDetector())
+        if (!model.isSupported) {
+            assertFalse(model.canWriteSystemSettings())
+            return
+        }
+        if (model.canWriteSystemSettings()) {
+            // Com a permissão concedida, a gravação é feita pelo próprio app. O teste de
+            // instrumentação roda no processo do runner, então a lógica de escrita é
+            // validada em DeviceSettingsWriteTest com leituras/escritas controladas.
+            Log.i("JolvenTest", "WRITE_SETTINGS granted; write logic covered by unit test")
+            return
+        }
+        for (key in listOf(DRIVING_MODE, "hdmi_enable_status")) {
+            val original = Settings.System.getString(app.contentResolver, key) ?: continue
+            if (isSwitch(key, original)) {
+                assertFalse("write must be refused without WRITE_SETTINGS: $key", model.toggle(key, original))
+                assertEquals(original, Settings.System.getString(app.contentResolver, key))
+            }
+        }
+    }
+
+    @Test
     fun recoveryAfterInterruptedWrite() {
         val folder = File(app.cacheDir, "recovery-test-" + System.nanoTime())
         assertTrue(folder.mkdir())
