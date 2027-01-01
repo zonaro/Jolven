@@ -30,6 +30,7 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 
     <queries>
+        <package android:name="com.android.settings" />
         <intent>
             <action android:name="android.intent.action.OPEN_DOCUMENT_TREE" />
         </intent>

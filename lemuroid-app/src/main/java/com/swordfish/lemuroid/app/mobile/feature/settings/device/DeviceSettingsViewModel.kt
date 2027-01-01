@@ -23,26 +23,12 @@ class DeviceSettingsViewModel(
 
     fun refresh() {
         if (!isSupported) return
-        val keys = linkedSetOf("hdmi_enable_status", "hdmi_video_resolution", DRIVING_MODE)
-        // OEM builds expose different HDMI keys. Never dump unrelated settings.
-        try {
-            resolver.query(Settings.System.CONTENT_URI, arrayOf("name"), null, null, null)?.use { cursor ->
-                while (cursor.moveToNext()) {
-                    cursor.getString(0)?.takeIf { it.startsWith("hdmi_") }?.let { keys.add(it) }
-                }
-            }
-        } catch (_: RuntimeException) {
-            // Some firmware only permits individual reads.
-        }
-        _values.value = buildMap {
-            keys.forEach { key -> put(key, readSetting { Settings.System.getString(resolver, key) }) }
-            listOf("show_netspeed", "show_percentage").forEach { key ->
-                put(key, readSetting { Settings.Global.getString(resolver, key) })
-            }
-            listOf("display_density_forced", "ui_night_mode", "double_tap_to_wake", "wake_gesture_enabled").forEach { key ->
-                put(key, readSetting { Settings.Secure.getString(resolver, key) })
-            }
-        }
+        _values.value =
+            readCleanRom(
+                { Settings.System.getString(resolver, it) },
+                { Settings.Global.getString(resolver, it) },
+                { Settings.Secure.getString(resolver, it) },
+            )
     }
 
     fun canWriteSystemSettings() = isSupported && runCatching { Settings.System.canWrite(context) }.getOrDefault(false)

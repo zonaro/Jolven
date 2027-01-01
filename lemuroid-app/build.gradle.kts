@@ -35,6 +35,7 @@ android {
             .asFile,
     )
     defaultConfig {
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         if (!providers.gradleProperty("legacy32").isPresent) {
             ndk { abiFilters += setOf("arm64-v8a", "x86_64") }
         } else {
@@ -156,6 +157,8 @@ android {
 }
 
 dependencies {
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
     testImplementation("junit:junit:4.13.2")
 
     implementation(project(":retrograde-util"))

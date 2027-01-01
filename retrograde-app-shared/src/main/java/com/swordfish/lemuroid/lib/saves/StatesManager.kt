@@ -1,5 +1,6 @@
 package com.swordfish.lemuroid.lib.saves
 
+import com.swordfish.lemuroid.common.kotlin.committedSaveInfo
 import com.swordfish.lemuroid.common.kotlin.readBytesUncompressedAtomic
 import com.swordfish.lemuroid.common.kotlin.readTextAtomic
 import com.swordfish.lemuroid.common.kotlin.runCatchingWithRetry
@@ -12,6 +13,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.io.File
+
+private val stateLock = Any()
+
+private fun File.stateInfo(): SaveInfo =
+    synchronized(stateLock) {
+        val (exists, modified) = committedSaveInfo()
+        SaveInfo(exists, modified)
+    }
 
 class StatesManager(
     private val directoriesManager: DirectoriesManager,
@@ -42,8 +51,7 @@ class StatesManager(
     ): SaveInfo =
         withContext(Dispatchers.IO) {
             val autoSaveFile = getStateFile(getAutoSaveFileName(game), coreID.coreName)
-            val autoSaveHasData = autoSaveFile.length() > 0
-            SaveInfo(autoSaveFile.exists() && autoSaveHasData, autoSaveFile.lastModified())
+            autoSaveFile.stateInfo()
         }
 
     suspend fun getAutoSave(
@@ -68,7 +76,7 @@ class StatesManager(
         withContext(Dispatchers.IO) {
             (0 until MAX_STATES)
                 .map { getStateFile(getSlotSaveFileName(game, it), coreID.coreName) }
-                .map { SaveInfo(it.exists(), it.lastModified()) }
+                .map { it.stateInfo() }
                 .toList()
         }
 
@@ -79,7 +87,8 @@ class StatesManager(
         runCatchingWithRetry(FILE_ACCESS_RETRIES) {
             val saveFile = getStateFile(fileName, coreName)
             val metadataFile = getMetadataStateFile(fileName, coreName)
-            if (saveFile.exists()) {
+            synchronized(stateLock) {
+                if (!saveFile.committedSaveInfo().first) return@synchronized null
                 val byteArray = saveFile.readBytesUncompressedAtomic()
                 val stateMetadata =
                     runCatching {
@@ -89,8 +98,6 @@ class StatesManager(
                         )
                     }
                 SaveState(byteArray, stateMetadata.getOrNull() ?: SaveState.Metadata())
-            } else {
-                null
             }
         }.getOrNull()
 
@@ -100,8 +107,10 @@ class StatesManager(
         saveState: SaveState,
     ) {
         runCatchingWithRetry(FILE_ACCESS_RETRIES) {
-            writeStateToDisk(fileName, coreName, saveState.state)
-            writeMetadataToDisk(fileName, coreName, saveState.metadata)
+            synchronized(stateLock) {
+                writeStateToDisk(fileName, coreName, saveState.state)
+                writeMetadataToDisk(fileName, coreName, saveState.metadata)
+            }
         }
     }
 

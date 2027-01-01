@@ -1,5 +1,7 @@
 package com.swordfish.lemuroid.lib.saves
 
+import com.swordfish.lemuroid.common.kotlin.committedSaveInfo
+import com.swordfish.lemuroid.common.kotlin.readCommittedSave
 import com.swordfish.lemuroid.common.kotlin.runCatchingWithRetry
 import com.swordfish.lemuroid.common.kotlin.writeBytesAtomic
 import com.swordfish.lemuroid.lib.library.db.entity.Game
@@ -16,11 +18,7 @@ class SavesManager(
             val result =
                 runCatchingWithRetry(FILE_ACCESS_RETRIES) {
                     val saveFile = getSaveFile(getSaveRAMFileName(game))
-                    if (saveFile.exists() && saveFile.length() > 0) {
-                        saveFile.readBytes()
-                    } else {
-                        null
-                    }
+                    synchronized(saveLock) { saveFile.readCommittedSave() }
                 }
             result.getOrNull()
         }
@@ -37,16 +35,20 @@ class SavesManager(
                     }
 
                     val saveFile = getSaveFile(getSaveRAMFileName(game))
-                    if (saveFile.isFile && saveFile.length() > 0) {
-                        try {
-                            val previous = File(saveFile.parentFile?.parentFile, "saves-previous")
-                            previous.mkdirs()
-                            File(previous, saveFile.name).writeBytesAtomic(saveFile.readBytes())
-                        } catch (error: java.io.IOException) {
-                            android.util.Log.w("SavesManager", "Could not preserve previous save", error)
+                    synchronized(saveLock) {
+                        val committed = saveFile.readCommittedSave()
+                        if (committed != null) {
+                            if (data.contentEquals(committed)) return@synchronized
+                            try {
+                                val previous = File(saveFile.parentFile?.parentFile, "saves-previous")
+                                previous.mkdirs()
+                                File(previous, saveFile.name).writeBytesAtomic(committed)
+                            } catch (error: java.io.IOException) {
+                                android.util.Log.w("SavesManager", "Could not preserve previous save", error)
+                            }
                         }
+                        saveFile.writeBytesAtomic(data)
                     }
-                    saveFile.writeBytesAtomic(data)
                 }
             result.getOrNull()
         }
@@ -55,8 +57,8 @@ class SavesManager(
     suspend fun getSaveRAMInfo(game: Game): SaveInfo =
         withContext(Dispatchers.IO) {
             val saveFile = getSaveFile(getSaveRAMFileName(game))
-            val fileExists = saveFile.exists() && saveFile.length() > 0
-            SaveInfo(fileExists, saveFile.lastModified())
+            val (exists, modified) = synchronized(saveLock) { saveFile.committedSaveInfo() }
+            SaveInfo(exists, modified)
         }
 
     private suspend fun getSaveFile(fileName: String): File =
@@ -69,6 +71,7 @@ class SavesManager(
     private fun getSaveRAMFileName(game: Game) = "${game.saveName.substringBeforeLast(".")}.srm"
 
     companion object {
+        private val saveLock = Any()
         private const val FILE_ACCESS_RETRIES = 3
     }
 }

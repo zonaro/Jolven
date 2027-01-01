@@ -1,0 +1,40 @@
+name: Jolven Android integration
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/recovery-cleanrom]
+permissions:
+  contents: read
+jobs:
+  device:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: ./.github/actions/libretrodroid
+      - name: Build Android test package and run JVM tests
+        run: bash gradlew --max-workers=2 :lemuroid-app:assembleFreeDynamicDebug :lemuroid-app:assembleFreeDynamicDebugAndroidTest :lemuroid-app:testFreeDynamicDebugUnitTest
+      - name: Run tests on a clean non-GPD Android emulator
+        run: |
+          set -euo pipefail
+          sudo setfacl -m "u:$USER:rw" /dev/kvm
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          image='system-images;android-29;default;x86_64'
+          sdkmanager "emulator" "$image"
+          echo no | avdmanager create avd --name JolvenTest --package "$image"
+          emulator -avd JolvenTest -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 240 adb wait-for-device
+          timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
+          adb install lemuroid-app/build/outputs/apk/freeDynamic/debug/*.apk
+          adb install lemuroid-app/build/outputs/apk/androidTest/freeDynamic/debug/*.apk
+          adb shell am instrument -w -e expectCleanRom false br.com.redclaw.jolven.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
+          grep -F 'OK (2 tests)' result.txt

@@ -3,4 +3,10 @@
     <string name="cleanrom_driving">Driving mode</string>
     <string name="cleanrom_failed">Could not confirm this change. Check your device settings.</string>
     <string name="cleanrom_missing">Unavailable</string>
+    <string name="cleanrom_cable">HDMI cable connected</string>
+    <string name="cleanrom_depth">HDMI color depth</string>
+    <string name="cleanrom_space">HDMI color space</string>
+    <string name="cleanrom_scale">HDMI scaling</string>
+    <string name="cleanrom_fallback">The firmware may restrict the shortcut. Android settings will open if unavailable.</string>
+    <string name="cleanrom_native">Resolution and protected settings</string>
 </resources>

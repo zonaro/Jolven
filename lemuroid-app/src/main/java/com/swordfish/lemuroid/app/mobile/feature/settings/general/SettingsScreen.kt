@@ -37,6 +37,7 @@ import com.swordfish.lemuroid.app.utils.android.settings.indexPreferenceState
 import com.swordfish.lemuroid.app.utils.android.settings.intPreferenceState
 import com.swordfish.lemuroid.app.utils.android.stringListResource
 import com.swordfish.lemuroid.app.mobile.feature.settings.device.DeviceSettingsDetector
+import com.swordfish.lemuroid.app.mobile.feature.settings.device.openCleanRom
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -286,6 +287,12 @@ private fun MiscSettings(
                     Text(text = stringResource(id = R.string.device_settings_category_cleanrom))
                 },
                 onClick = { navController.navigateToRoute(MainRoute.SETTINGS_DEVICE) },
+            )
+            val deviceContext = LocalContext.current
+            LemuroidSettingsMenuLink(
+                title = { Text(stringResource(R.string.device_settings_title_open_cleanrom)) },
+                subtitle = { Text(stringResource(R.string.cleanrom_native)) },
+                onClick = { deviceContext.openCleanRom { deviceContext.startActivity(it) } },
             )
         }
     }

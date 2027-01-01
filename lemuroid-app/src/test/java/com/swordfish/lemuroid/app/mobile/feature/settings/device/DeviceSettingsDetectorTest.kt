@@ -78,4 +78,23 @@ class DeviceSettingsDetectorTest {
         assertTrue(writeSwitch(DRIVING_MODE, "0", { true }, { value }) { value = it; true })
         assertFalse(writeSwitch(DRIVING_MODE, "0", { true }, { value }) { error("stale") })
     }
+
+    @Test
+    fun readsOnlyKnownKeysAndSurvivesIndividualReadFailures() {
+        val values = readCleanRom(
+            system = { if (it == "hdmi_deep_color") throw SecurityException() else "system" },
+            global = { "global" },
+            secure = { if (it == "ui_night_mode") null else "secure" },
+        )
+        assertTrue(values.size == 13)
+        assertTrue(values.keys.count { it.startsWith("hdmi_") } == 6)
+        assertNull(values["hdmi_deep_color"])
+        assertTrue(values[DRIVING_MODE] == "system")
+        assertTrue(values["show_netspeed"] == "global")
+        assertTrue(values["wake_gesture_enabled"] == "secure")
+        assertNull(values["ui_night_mode"])
+        values.keys.filterNot { it == DRIVING_MODE || it == "hdmi_enable_status" }.forEach {
+            assertFalse(isSwitch(it, "1"))
+        }
+    }
 }

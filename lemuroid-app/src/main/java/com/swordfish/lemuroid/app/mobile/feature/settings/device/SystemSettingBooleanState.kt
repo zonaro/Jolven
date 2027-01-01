@@ -27,3 +27,27 @@ internal fun writeSwitch(
         false
     }
 }
+
+internal fun readCleanRom(
+    system: (String) -> String?,
+    global: (String) -> String?,
+    secure: (String) -> String?,
+): Map<String, String?> =
+    buildMap {
+        // Firmware may deny listing the table while permitting individual keys.
+        listOf(
+            "hdmi_enable_status",
+            "hdmi_cable_plugged",
+            "hdmi_video_resolution",
+            "hdmi_video_scale",
+            "hdmi_color_space",
+            "hdmi_deep_color",
+            DRIVING_MODE,
+        ).forEach { key -> put(key, readSetting { system(key) }) }
+        listOf("show_netspeed", "show_percentage").forEach { key ->
+            put(key, readSetting { global(key) })
+        }
+        listOf("display_density_forced", "ui_night_mode", "double_tap_to_wake", "wake_gesture_enabled").forEach { key ->
+            put(key, readSetting { secure(key) })
+        }
+    }

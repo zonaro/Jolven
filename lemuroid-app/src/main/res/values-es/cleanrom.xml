@@ -16,4 +16,10 @@
     <string name="cleanrom_driving">Modo de conducción</string>
     <string name="cleanrom_failed">No se pudo confirmar el cambio. Comprueba los ajustes del dispositivo.</string>
     <string name="cleanrom_missing">No disponible</string>
+    <string name="cleanrom_cable">Cable HDMI conectado</string>
+    <string name="cleanrom_depth">Profundidad de color HDMI</string>
+    <string name="cleanrom_space">Espacio de color HDMI</string>
+    <string name="cleanrom_scale">Escala HDMI</string>
+    <string name="cleanrom_fallback">Si el firmware bloquea el acceso, se abrirán los ajustes de Android.</string>
+    <string name="cleanrom_native">Resolución y ajustes protegidos</string>
 </resources>
