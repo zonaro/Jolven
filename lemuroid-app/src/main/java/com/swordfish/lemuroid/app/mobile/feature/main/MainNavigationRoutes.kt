@@ -138,6 +138,11 @@ enum class MainRoute(
         titleId = R.string.settings_title_save_sync,
         parent = SETTINGS,
     ),
+    SETTINGS_DEVICE(
+        route = "settings/device",
+        titleId = R.string.device_settings_title,
+        parent = SETTINGS,
+    ),
     ;
 
     val root = root()
@@ -161,4 +166,5 @@ enum class MainNavigationRoutes(
     SEARCH(MainRoute.SEARCH, R.string.title_search, Icons.Filled.Search, Icons.Outlined.Search),
     APPS(MainRoute.APPS, R.string.app_drawer, Icons.Filled.Apps, Icons.Filled.Apps),
     SETTINGS(MainRoute.SETTINGS, R.string.title_settings, Icons.Filled.Settings, Icons.Outlined.Settings),
+    DEVICE(MainRoute.SETTINGS_DEVICE, R.string.device_settings_title, Icons.Filled.Smartphone, Icons.Outlined.Smartphone),
 }
