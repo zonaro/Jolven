@@ -15,6 +15,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AppShortcut
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -112,6 +116,18 @@ private fun ContextActionContent(
                 selectedGameState.value = null
                 onDetails(selectedGame)
             },
+        )
+
+        val sharing = GameSharing(LocalContext.current, rememberCoroutineScope())
+        ContextActionEntry(
+            label = "Partidas salvas",
+            icon = Icons.Default.Save,
+            onClick = { sharing.slots(selectedGame, false) },
+        )
+        ContextActionEntry(
+            label = "Compartilhar",
+            icon = Icons.Default.Share,
+            onClick = { sharing.menu(selectedGame) },
         )
 
         if (selectedGame.isFavorite) {

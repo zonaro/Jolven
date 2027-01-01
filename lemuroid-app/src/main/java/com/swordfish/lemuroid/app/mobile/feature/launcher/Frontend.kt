@@ -26,6 +26,10 @@ import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import androidx.documentfile.provider.DocumentFile
+import androidx.compose.ui.platform.LocalConfiguration
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
@@ -53,16 +57,21 @@ data class LauncherState(
 }
 
 private fun Context.frontend() = getSharedPreferences("frontend", Context.MODE_PRIVATE)
-private val choices = listOf("Jolven Default", "Cartridge · Artflix", "Cartridge · PS5", "Cartridge · PS3")
+private val choices = listOf("Jolven Default", "Artflix", "PS5", "PS3")
 
 @Composable
 fun FrontendSelector() {
     val prefs = LocalContext.current.frontend()
+    var keep by remember { mutableStateOf(prefs.getBoolean("keepPatches", false)) }
     var choice by remember { mutableStateOf(prefs.getInt("theme", 0)) }
     var palette by remember { mutableStateOf(LauncherPalette.parse(prefs.getString("palette", "jolven"))) }
     val accents = listOf("Violeta", "Azul", "Esmeralda", "Rosa", "Sistema")
     var accent by remember { mutableStateOf(prefs.getInt("accent", 0).coerceIn(accents.indices)) }
     Column {
+        TextButton(onClick = {
+            keep = !keep
+            prefs.edit().putBoolean("keepPatches", keep).apply()
+        }) { Text("Manter ROMs com patch na coleção • " + if (keep) "Sim" else "Não") }
         TextButton(onClick = {
             accent = (accent + 1) % accents.size
             prefs.edit().putInt("accent", accent).apply()
@@ -124,11 +133,49 @@ fun Frontend(
             revision++
         }.onFailure { android.widget.Toast.makeText(context, "Não foi possível salvar o fundo", 0).show() }
     }
-    val backgrounds = remember(blocks, revision) {
+    val scope = rememberCoroutineScope()
+    val portrait = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
+    val packPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) scope.launch {
+            val keys = blocks.map { it.key }
+            val message = try {
+                val matches = withContext(Dispatchers.IO) {
+                    val folder = requireNotNull(DocumentFile.fromTreeUri(context, uri))
+                    val files = folder.listFiles().filter { it.isFile }.mapNotNull { entry ->
+                        entry.name?.let { it to entry.uri.toString() }
+                    }
+                    matchPack(keys, files)
+                }
+                if (matches.isEmpty()) {
+                    "Nenhuma arte encontrada. Exemplo: bg.${keys.firstOrNull()}.png"
+                } else {
+                    context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    val edit = prefs.edit()
+                    prefs.all.keys.filter { it.startsWith("pack.") }.forEach { edit.remove(it) }
+                    matches.forEach { (key, value) -> edit.putString("pack.$key", value) }
+                    edit.apply()
+                    revision++
+                    "${matches.size} imagens no pacote. As escolhas manuais têm prioridade."
+                }
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                "Não foi possível ler a pasta de artes"
+            }
+            android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+    val backgrounds = remember(blocks, revision, portrait) {
+        fun imageFor(name: String): String? {
+            val orientation = if (portrait) "portrait" else "landscape"
+            return prefs.getString(name, null)
+                ?: prefs.getString("pack.$name.$orientation", null)
+                ?: prefs.getString("pack.$name", null)
+        }
         buildMap {
             for (b in blocks) {
-                prefs.getString("bg." + b.key, null)?.let { put(b.key, ArtRef(it)) }
-                prefs.getString("art." + b.key, null)?.let { put("art." + b.key, ArtRef(it)) }
+                imageFor("bg." + b.key)?.let { put(b.key, ArtRef(it)) }
+                imageFor("art." + b.key)?.let { put("art." + b.key, ArtRef(it)) }
             }
         }
     }
@@ -171,6 +218,17 @@ fun Frontend(
             TextButton(onClick = {
                 context.startActivity(Intent(context, com.swordfish.lemuroid.app.mobile.feature.main.ExplorerActivity::class.java))
             }) { Text("Arquivos") }
+            if (block != null) TextButton(onClick = { packPicker.launch(null) }) {
+                Text("Pacote de artes · " + block.key)
+            }
+            if (remember(revision) { prefs.all.keys.any { it.startsWith("pack.") } }) {
+                TextButton(onClick = {
+                    val edit = prefs.edit()
+                    prefs.all.keys.filter { it.startsWith("pack.") }.forEach { edit.remove(it) }
+                    edit.apply()
+                    revision++
+                }) { Text("Remover pacote") }
+            }
             if (game != null) TextButton(onClick = { details(game) }) { Text("Detalhes") }
             if (block != null) TextButton(onClick = {
                 target = "bg." + block.key
@@ -180,11 +238,11 @@ fun Frontend(
                 target = "art." + block.key
                 picker.launch(arrayOf("image/*"))
             }) { Text("Arte do console") }
-            if (block != null && backgrounds.containsKey("art." + block.key)) TextButton(onClick = {
+            if (block != null && prefs.contains("art." + block.key)) TextButton(onClick = {
                 prefs.edit().remove("art." + block.key).apply()
                 revision++
             }) { Text("Remover arte") }
-            if (block != null && backgrounds.containsKey(block.key)) TextButton(onClick = {
+            if (block != null && prefs.contains("bg." + block.key)) TextButton(onClick = {
                 prefs.edit().remove("bg." + block.key).apply()
                 revision++
             }) { Text("Restaurar fundo") }

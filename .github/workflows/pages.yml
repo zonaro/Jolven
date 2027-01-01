@@ -2,7 +2,7 @@ name: Jolven Pages
 on:
   push:
     branches: [master]
-    paths: ['README.md', 'scripts/manual*', 'lemuroid-app/src/main/assets/manual.html', 'site/**', 'docs/jolven.svg', 'docs/skins/orbit.zip.b64', '.github/workflows/pages.yml']
+    paths: ['scripts/manual.py', 'site/**', 'docs/jolven.svg', 'docs/skins/orbit.zip.b64', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,14 +19,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - run: python3 scripts/manual.py
       - uses: actions/configure-pages@v5
         with:
           enablement: true
       - run: |
-          manual=lemuroid-app/src/main/assets/manual.html
-          digest=$(cat README.md scripts/manual.template.html scripts/manual.py | sha256sum | cut -d' ' -f1)
-          grep -q "$digest" "$manual" || { echo "Run python3 scripts/manual.py"; exit 1; }
-          cp "$manual" site/manual.html
           cp docs/jolven.svg site/jolven.svg
           base64 -d docs/skins/orbit.zip.b64 > "$RUNNER_TEMP/Orbit.zip"
           unzip -p "$RUNNER_TEMP/Orbit.zip" pad0.png > site/orbit.png

@@ -1,5 +1,10 @@
 package com.swordfish.lemuroid.app.mobile.feature.main
 
+import com.swordfish.lemuroid.app.shared.game.BaseGameActivity
+import com.swordfish.lemuroid.app.shared.game.GameLauncher
+import com.swordfish.lemuroid.app.shared.main.GameLaunchTaskHandler
+import com.swordfish.lemuroid.lib.game.PatchSession
+import com.swordfish.lemuroid.lib.library.db.entity.Game
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.app.WallpaperManager
@@ -33,6 +38,28 @@ import java.net.URI
 import javax.inject.Inject
 
 abstract class ImportActivity : RetrogradeComponentActivity() {
+    @Inject lateinit var patchLauncher: GameLauncher
+    @Inject lateinit var patchTasks: GameLaunchTaskHandler
+
+    internal fun launchPatch(game: Game) {
+        val pending = getSharedPreferences("patch-running", MODE_PRIVATE)
+        if (patchLauncher.launchGameAsync(this, game, true, false)) {
+            pending.edit().putString("uri", game.fileUri).putString("name", game.fileName).apply()
+        } else {
+            PatchSession.remove(cacheDir, game.fileUri, game.fileName)
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == BaseGameActivity.REQUEST_PLAY_GAME) {
+            val pending = getSharedPreferences("patch-running", MODE_PRIVATE)
+            PatchSession.remove(cacheDir, pending.getString("uri", "").orEmpty(), pending.getString("name", "").orEmpty())
+            pending.edit().clear().apply()
+            work { patchTasks.handleGameFinish(false, this@ImportActivity, resultCode, data) }
+        }
+    }
+
     @Inject lateinit var db: RetrogradeDatabase
     private var pendingExport: File? = null
     private var romCallback: ((Uri, String) -> Unit)? = null
@@ -118,4 +145,41 @@ abstract class ImportActivity : RetrogradeComponentActivity() {
         list.setOnItemClickListener { _, _, pos, _ -> dialog.dismiss(); select(indices[pos]) }
         dialog.show()
     }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+internal fun android.content.Context.showManual(topic: String = "") {
+    val page = WebView(this)
+    // Only the bundled HTML runs here. External links leave this WebView.
+    page.settings.apply {
+        allowFileAccess = false
+        allowContentAccess = false
+        blockNetworkLoads = true
+        javaScriptEnabled = true
+        setSupportZoom(true)
+        builtInZoomControls = true
+        displayZoomControls = false
+    }
+    val origin = "https://appassets.androidplatform.net/guia/"
+    page.webViewClient = object : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+            val uri = request.url
+            if (uri.toString().substringBefore('#') == origin) return false
+            if (request.isForMainFrame && request.hasGesture() && uri.scheme == "https") {
+                runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+                    .onFailure { Toast.makeText(this@showManual, "Abra o link pelo site do Jolven", Toast.LENGTH_LONG).show() }
+            }
+            return true
+        }
+    }
+    val html = assets.open("index.html").bufferedReader().use { it.readText() }
+    val content = if (topic in setOf("arquivos", "navegador")) html.replace("<body ", "<body data-topic=\"$topic\" ") else html
+    page.loadDataWithBaseURL(origin, content, "text/html", "UTF-8", null)
+    val dialog = AlertDialog.Builder(this).setView(page).setPositiveButton("Fechar", null).create()
+    dialog.setOnDismissListener {
+        (page.parent as? ViewGroup)?.removeView(page)
+        page.destroy()
+    }
+    dialog.show()
+    dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
 }

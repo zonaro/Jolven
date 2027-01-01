@@ -1,16 +1,39 @@
-"""Run python3 scripts/manual.py from repository root with Pandoc 3."""
+"""Check the shared Android and Pages manual without generating a second copy."""
+from html.parser import HTMLParser
 from pathlib import Path
-import subprocess, re, hashlib
-source = Path('README.md').read_text()
-body = source[source.index('## Instalação'):]
-body = re.sub(r'\]\((?!https?://|#)', '](https://github.com/zonaro/Jolven/blob/master/', body)
-html = subprocess.check_output(['pandoc','-f','gfm','-t','html5','--wrap=none','--no-highlight'],input=body,text=True)
-sections = re.split(r'<h2 id="([^"]+)">(.+?)</h2>',html)
-chapters = list(zip(sections[1::3], sections[2::3], sections[3::3]))
-assert len(chapters) == body.count('\n## ') + 1
-toc = ''.join(f'<a href="#{key}">{title}</a>' for key,title,_ in chapters)
-content = ''.join(f'<section id="{key}"><h2>{title}</h2>{text}<a href="#top">↑ Índice</a></section>' for key,title,text in chapters)
-template = Path('scripts/manual.template.html').read_text()
-digest = hashlib.sha256((source+template+Path(__file__).read_text()).encode()).hexdigest()
-target = Path('lemuroid-app/src/main/assets/manual.html')
-target.write_text(f'<!-- {digest} -->\n'+template.replace('@toc@',toc).replace('@content@',content))
+
+
+class Guide(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.ids = set()
+        self.links = set()
+        self.chapters = []
+        self.index = []
+        self.nav = False
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if 'id' in a:
+            assert a['id'] not in self.ids, a['id']
+            self.ids.add(a['id'])
+        if tag == 'section' and a.get('class') == 'level2':
+            self.chapters.append(a['id'])
+        if tag == 'nav':
+            self.nav = True
+        if tag == 'a' and a.get('href', '').startswith('#'):
+            self.links.add(a['href'][1:])
+            if self.nav:
+                self.index.append(a['href'][1:])
+
+    def handle_endtag(self, tag):
+        if tag == 'nav':
+            self.nav = False
+
+
+guide = Guide()
+guide.feed(Path('site/guia/index.html').read_text())
+assert guide.chapters and guide.chapters == guide.index, (guide.chapters, guide.index)
+assert not guide.links - guide.ids, guide.links - guide.ids
+assert 'site/guia' in Path('lemuroid-app/build.gradle.kts').read_text()
+print(len(guide.chapters), 'chapters verified')

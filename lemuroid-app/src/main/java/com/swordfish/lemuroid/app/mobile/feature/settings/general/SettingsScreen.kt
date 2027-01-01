@@ -1,6 +1,7 @@
 package com.swordfish.lemuroid.app.mobile.feature.settings.general
 
 import android.net.Uri
+import com.swordfish.lemuroid.app.mobile.feature.main.showManual
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -90,8 +91,8 @@ private fun SettingsScreenContent(
         LemuroidSettingsGroup {
             LemuroidSettingsMenuLink(
                 title = { Text("Manual do Jolven") },
-                subtitle = { Text("Consultar sem internet") },
-                onClick = { com.swordfish.lemuroid.app.ManualActivity.open(manualContext) },
+                subtitle = { Text("Pesquisar ajuda mesmo sem internet") },
+                onClick = { manualContext.showManual() },
             )
             LemuroidSettingsMenuLink(
                 title = { Text("Fontes de jogos e capas") },
