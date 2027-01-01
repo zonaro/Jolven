@@ -1,0 +1,19 @@
+<resources>
+    <string name="device_settings_title">Dispositivo (CleanROM)</string>
+    <string name="device_settings_category_cleanrom">Configuración del dispositivo con CleanROM</string>
+    <string name="device_settings_title_hdmi_enable">Salida HDMI</string>
+    <string name="device_settings_title_hdmi_video_resolution">Resolución HDMI (código del sistema)</string>
+    <string name="device_settings_title_net_speed">Velocidad de red</string>
+    <string name="device_settings_title_battery_percentage">Porcentaje de batería</string>
+    <string name="device_settings_title_display_density">Densidad de pantalla (DPI)</string>
+    <string name="device_settings_title_night_mode">Modo nocturno</string>
+    <string name="device_settings_title_double_tap_wake">Doble toque para activar</string>
+    <string name="device_settings_title_wake_gesture">Activar con gesto</string>
+    <string name="device_settings_title_grant_write_settings">Permitir modificar ajustes del sistema</string>
+    <string name="device_settings_title_open_cleanrom">Abrir ajustes de CleanROM</string>
+    <string name="device_settings_error_open_cleanrom">No se pudo abrir CleanROM.</string>
+    <string name="cleanrom_read_only">Solo lectura. Permite modificar los ajustes del sistema para editar los interruptores disponibles.</string>
+    <string name="cleanrom_driving">Modo de conducción</string>
+    <string name="cleanrom_failed">No se pudo confirmar el cambio. Comprueba los ajustes del dispositivo.</string>
+    <string name="cleanrom_missing">No disponible</string>
+</resources>

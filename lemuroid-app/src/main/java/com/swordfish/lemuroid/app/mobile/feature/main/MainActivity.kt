@@ -65,6 +65,7 @@ import com.swordfish.lemuroid.app.mobile.feature.settings.coreselection.CoresSel
 import com.swordfish.lemuroid.app.mobile.feature.settings.coreselection.CoresSelectionViewModel
 import com.swordfish.lemuroid.app.mobile.feature.settings.general.SettingsScreen
 import com.swordfish.lemuroid.app.mobile.feature.settings.general.SettingsViewModel
+import com.swordfish.lemuroid.app.mobile.feature.settings.device.DeviceSettingsDetector
 import com.swordfish.lemuroid.app.mobile.feature.settings.device.DeviceSettingsScreen
 import com.swordfish.lemuroid.app.mobile.feature.settings.device.DeviceSettingsViewModel
 import com.swordfish.lemuroid.app.mobile.feature.settings.inputdevices.InputDevicesSettingsScreen

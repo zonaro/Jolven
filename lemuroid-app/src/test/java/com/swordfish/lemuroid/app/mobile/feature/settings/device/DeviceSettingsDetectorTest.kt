@@ -1,7 +1,9 @@
 package com.swordfish.lemuroid.app.mobile.feature.settings.device
 
 import org.junit.Test
-import org.junit.Assert.*
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 
 class DeviceSettingsDetectorTest {
 
@@ -56,5 +58,24 @@ class DeviceSettingsDetectorTest {
                 display = "xd plus-cleanrom-v2.1.1.0-gpd-userdebug",
             ).isGpdXdPlusCleanRom()
         )
+    }
+
+    @Test
+    fun unavailableAndRestrictedValues() {
+        assertNull(readSetting { throw SecurityException() })
+        assertNull(readSetting { "" })
+        assertFalse(isSwitch("hdmi_video_resolution", "1"))
+        assertFalse(isSwitch("show_percentage", "0"))
+        assertFalse(isSwitch(DRIVING_MODE, null))
+    }
+
+    @Test
+    fun toggleRequiresPermissionAndConfirmedValue() {
+        var value = "0"
+        assertFalse(writeSwitch(DRIVING_MODE, "0", { false }, { value }) { error("denied") })
+        assertFalse(writeSwitch(DRIVING_MODE, "0", { true }, { value }) { throw SecurityException() })
+        assertFalse(writeSwitch(DRIVING_MODE, "0", { true }, { value }) { true })
+        assertTrue(writeSwitch(DRIVING_MODE, "0", { true }, { value }) { value = it; true })
+        assertFalse(writeSwitch(DRIVING_MODE, "0", { true }, { value }) { error("stale") })
     }
 }

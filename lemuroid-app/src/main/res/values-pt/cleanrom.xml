@@ -1,0 +1,19 @@
+<resources>
+    <string name="device_settings_title">Dispositivo (CleanROM)</string>
+    <string name="device_settings_category_cleanrom">Configurações do dispositivo com CleanROM</string>
+    <string name="device_settings_title_hdmi_enable">Saída HDMI</string>
+    <string name="device_settings_title_hdmi_video_resolution">Resolução HDMI (código do sistema)</string>
+    <string name="device_settings_title_net_speed">Velocidade de rede na barra de status</string>
+    <string name="device_settings_title_battery_percentage">Porcentagem de bateria</string>
+    <string name="device_settings_title_display_density">Densidade da tela (DPI)</string>
+    <string name="device_settings_title_night_mode">Modo noturno</string>
+    <string name="device_settings_title_double_tap_wake">Toque duplo para ativar</string>
+    <string name="device_settings_title_wake_gesture">Ativar com gesto</string>
+    <string name="device_settings_title_grant_write_settings">Permitir alterar configurações do sistema</string>
+    <string name="device_settings_title_open_cleanrom">Abrir configurações da CleanROM</string>
+    <string name="device_settings_error_open_cleanrom">O firmware bloqueou ou não oferece esse atalho.</string>
+    <string name="cleanrom_read_only">Somente leitura. Para editar os interruptores compatíveis, autorize a alteração das configurações do sistema.</string>
+    <string name="cleanrom_driving">Modo de direção</string>
+    <string name="cleanrom_failed">Não foi possível confirmar a alteração. Verifique as configurações do aparelho.</string>
+    <string name="cleanrom_missing">Indisponível</string>
+</resources>
