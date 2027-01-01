@@ -1,16 +1,22 @@
-name: Audit branding
+name: Audit branches
 on: push
 permissions:
   contents: read
 jobs:
-  inventory:
+  audit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ae8e2d0d35df3b922ed78322b1924cb889d6faf9
-      - run: git ls-files -z '*.kt' '*.java' '*.kts' '*.xml' '*.md' | tar -czf /tmp/source.tar.gz --null -T -
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tracked-sources
-          path: /tmp/source.tar.gz
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          git for-each-ref --format='%(refname:short)' refs/remotes/origin | while read -r b; do
+            if git merge-base --is-ancestor "$b" origin/master; then
+              echo "AUDIT merged $b"
+            else
+              result=clean
+              git merge-tree --write-tree "$b" origin/master >/dev/null || result=conflict
+              echo "AUDIT $result $b $(git rev-list --count origin/master.."$b") $(git log -1 --format='%cs %s' "$b" | cut -c1-80)"
+            fi
+          done
