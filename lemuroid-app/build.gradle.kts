@@ -1,6 +1,6 @@
+import buildlogic.calculateSha256
 import org.gradle.api.provider.ValueSource
 import org.gradle.api.provider.ValueSourceParameters
-import buildlogic.calculateSha256
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -22,7 +22,8 @@ abstract class JolvenBuildMinute : ValueSource<Long, ValueSourceParameters.None>
 }
 
 val jolvenMinute =
-    providers.gradleProperty("jolvenMinute")
+    providers
+        .gradleProperty("jolvenMinute")
         .map { it.toLong() }
         .orElse(providers.of(JolvenBuildMinute::class.java) {})
         .get()
@@ -44,7 +45,8 @@ android {
         }
         versionCode = Math.toIntExact(jolvenMinute)
         versionName =
-            DateTimeFormatter.ofPattern("yy.MMdd.HHmm", Locale.ROOT)
+            DateTimeFormatter
+                .ofPattern("yy.MMdd.HHmm", Locale.ROOT)
                 .withZone(ZoneId.of("America/Sao_Paulo"))
                 .format(Instant.ofEpochSecond(jolvenMinute * 60L))
         applicationId = "br.com.redclaw.jolven"
