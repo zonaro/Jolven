@@ -14,6 +14,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.swordfish.lemuroid.common.compose.textUnit
+import androidx.compose.ui.res.stringResource
+import com.swordfish.touchinput.controller.R
 import com.swordfish.touchinput.radial.LocalLemuroidPadTheme
 
 @Composable
@@ -65,7 +67,25 @@ private fun BoxWithConstraintsScope.LemuroidButtonForegroundIcon(
     Icon(
         modifier = Modifier.size(maxWidth * scale, maxHeight * scale),
         painter = painterResource(icon),
-        contentDescription = "",
+        contentDescription =
+            when (icon) {
+                R.drawable.button_start -> stringResource(R.string.pad_start)
+                R.drawable.button_select -> stringResource(R.string.pad_select)
+                R.drawable.button_menu -> stringResource(R.string.pad_menu)
+                R.drawable.button_coin -> stringResource(R.string.pad_coin)
+                R.drawable.button_mic -> stringResource(R.string.pad_mic)
+                R.drawable.button_keyboard -> stringResource(R.string.pad_keyboard)
+                R.drawable.button_close_screen -> stringResource(R.string.pad_close_screen)
+                R.drawable.psx_triangle -> stringResource(R.string.pad_psx_triangle)
+                R.drawable.psx_square -> stringResource(R.string.pad_psx_square)
+                R.drawable.psx_circle -> stringResource(R.string.pad_psx_circle)
+                R.drawable.psx_cross -> stringResource(R.string.pad_psx_cross)
+                R.drawable.direction_alt_foreground_up -> stringResource(R.string.pad_up)
+                R.drawable.direction_alt_foreground_down -> stringResource(R.string.pad_down)
+                R.drawable.direction_alt_foreground_left -> stringResource(R.string.pad_left)
+                R.drawable.direction_alt_foreground_right -> stringResource(R.string.pad_right)
+                else -> null
+            },
         tint = LocalLemuroidPadTheme.current.icons(pressedState.value),
     )
 }

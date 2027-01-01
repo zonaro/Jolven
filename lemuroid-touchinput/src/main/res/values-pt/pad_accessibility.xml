@@ -1,0 +1,17 @@
+<resources>
+    <string name="pad_start">Start</string>
+    <string name="pad_select">Select</string>
+    <string name="pad_menu">Menu</string>
+    <string name="pad_coin">Inserir ficha</string>
+    <string name="pad_mic">Microfone</string>
+    <string name="pad_keyboard">Teclado</string>
+    <string name="pad_close_screen">Fechar tela</string>
+    <string name="pad_psx_triangle">Triângulo</string>
+    <string name="pad_psx_square">Quadrado</string>
+    <string name="pad_psx_circle">Círculo</string>
+    <string name="pad_psx_cross">Cruz</string>
+    <string name="pad_up">Cima</string>
+    <string name="pad_down">Baixo</string>
+    <string name="pad_left">Esquerda</string>
+    <string name="pad_right">Direita</string>
+</resources>

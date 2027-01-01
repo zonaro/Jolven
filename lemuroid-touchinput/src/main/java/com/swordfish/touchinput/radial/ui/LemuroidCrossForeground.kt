@@ -13,6 +13,8 @@ import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import com.swordfish.touchinput.controller.R
 import com.swordfish.touchinput.radial.LocalLemuroidPadTheme
 import gg.padkit.ui.DefaultCrossForeground
 
@@ -26,16 +28,16 @@ fun LemuroidCrossForeground(
         directionState = directionState,
         allowDiagonals = allowDiagonals,
         leftDial = {
-            LemuroidCrossButton(it, Icons.Default.KeyboardArrowLeft)
+            LemuroidCrossButton(it, Icons.Default.KeyboardArrowLeft, R.string.pad_left)
         },
         rightDial = {
-            LemuroidCrossButton(it, Icons.Default.KeyboardArrowRight)
+            LemuroidCrossButton(it, Icons.Default.KeyboardArrowRight, R.string.pad_right)
         },
         topDial = {
-            LemuroidCrossButton(it, Icons.Default.KeyboardArrowUp)
+            LemuroidCrossButton(it, Icons.Default.KeyboardArrowUp, R.string.pad_up)
         },
         bottomDial = {
-            LemuroidCrossButton(it, Icons.Default.KeyboardArrowDown)
+            LemuroidCrossButton(it, Icons.Default.KeyboardArrowDown, R.string.pad_down)
         },
         foregroundComposite = {
             LemuroidCompositeForeground(it)
@@ -47,6 +49,7 @@ fun LemuroidCrossForeground(
 private fun LemuroidCrossButton(
     pressedState: State<Boolean>,
     imageVector: ImageVector,
+    description: Int,
 ) {
     LemuroidButtonForeground(
         pressed = pressedState,
@@ -55,7 +58,7 @@ private fun LemuroidCrossButton(
             Icon(
                 modifier = Modifier.size(maxWidth * 0.5f, maxHeight * 0.5f),
                 imageVector = imageVector,
-                contentDescription = "",
+                contentDescription = stringResource(description),
                 tint = LocalLemuroidPadTheme.current.icons(pressedState.value),
             )
         },
