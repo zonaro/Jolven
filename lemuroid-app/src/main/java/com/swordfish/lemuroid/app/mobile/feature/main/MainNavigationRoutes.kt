@@ -138,6 +138,11 @@ enum class MainRoute(
         titleId = R.string.settings_title_save_sync,
         parent = SETTINGS,
     ),
+    SETTINGS_DEVICE(
+        route = "settings/device",
+        titleId = R.string.device_settings_title,
+        parent = SETTINGS,
+    ),
     ;
 
     val root = root()

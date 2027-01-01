@@ -65,6 +65,9 @@ import com.swordfish.lemuroid.app.mobile.feature.settings.coreselection.CoresSel
 import com.swordfish.lemuroid.app.mobile.feature.settings.coreselection.CoresSelectionViewModel
 import com.swordfish.lemuroid.app.mobile.feature.settings.general.SettingsScreen
 import com.swordfish.lemuroid.app.mobile.feature.settings.general.SettingsViewModel
+import com.swordfish.lemuroid.app.mobile.feature.settings.device.DeviceSettingsDetector
+import com.swordfish.lemuroid.app.mobile.feature.settings.device.DeviceSettingsScreen
+import com.swordfish.lemuroid.app.mobile.feature.settings.device.DeviceSettingsViewModel
 import com.swordfish.lemuroid.app.mobile.feature.settings.inputdevices.InputDevicesSettingsScreen
 import com.swordfish.lemuroid.app.mobile.feature.settings.inputdevices.InputDevicesSettingsViewModel
 import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.SaveSyncSettingsScreen
@@ -493,6 +496,19 @@ class MainActivity :
                                         SaveSyncSettingsViewModel.Factory(
                                             application,
                                             saveSyncManager,
+                                        ),
+                                ),
+                            navController = navController,
+                        )
+                    }
+                    composable(MainRoute.SETTINGS_DEVICE) {
+                        DeviceSettingsScreen(
+                            viewModel =
+                                viewModel(
+                                    factory =
+                                        DeviceSettingsViewModel.Factory(
+                                            applicationContext,
+                                            DeviceSettingsDetector(),
                                         ),
                                 ),
                             navController = navController,

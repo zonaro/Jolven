@@ -44,6 +44,7 @@ Do primeiro jogo à partida em rede. Escolha um capítulo ou busque uma função
 <a href="#desempenho">Vídeo, áudio e desempenho</a>
 <a href="#ocean">Criar uma skin JSON</a>
 <a href="#solucao-de-problemas">Solução de problemas</a>
+<a href="#cleanrom">GPD XD Plus e CleanROM</a>
 <a href="#compilacao">Compilação</a></nav></aside>
 <main><section id="primeira-partida" class="level2">
 <h2>Primeira partida</h2>
@@ -546,6 +547,13 @@ Do primeiro jogo à partida em rede. Escolha um capítulo ou busque uma função
 </table>
 <p>Para <a href="https://github.com/zonaro/Jolven/issues">relatar uma falha</a>, inclua modelo, Android, versão do Jolven, núcleo, passos, resultado esperado e o que ocorreu. Oculte credenciais, convites e endereços privados. Evite anexar ROMs, BIOS ou saves pessoais.</p>
 <a class="back" href="#topo">Voltar ao índice ↑</a></section>
+<section id="cleanrom" class="level2">
+<h2>GPD XD Plus e CleanROM</h2>
+<p>No GPD XD Plus com CleanROM, abra Configurações → Dispositivo (CleanROM). O Jolven verifica fabricante GPD, modelo contendo XD Plus e identificação da versão contendo CleanROM. O atalho fica oculto nos outros dispositivos. Não é necessário root.</p>
+<p>Veja a saída e o código da resolução HDMI, densidade da tela, modo noturno, indicadores de rede e bateria e gestos. Indisponível significa que o firmware não forneceu o dado. O valor 0 de um interruptor indica desligado e 1 indica ligado.</p>
+<p>Para alternar a saída HDMI ou o modo de direção, autorize a alteração das configurações do sistema no Android e volte ao app. A mudança só é confirmada depois de reler o valor. Sem autorização, a consulta continua disponível. Desligar o HDMI interrompe a imagem externa.</p>
+<p>Para escolher resoluções ou alterar configurações protegidas, toque em Abrir configurações da CleanROM. Se a versão do firmware bloquear o atalho, abra as configurações do próprio Android. Para revogar a permissão, procure Alterar configurações do sistema em Acesso especial.</p>
+<a href="#topo">↑ Índice</a></section>
 <section id="compilacao" class="level2">
 <h2>Compilação</h2>
 <p>Use JDK 17, Android SDK, NDK 26.1.10909125 e CMake 3.22.1. Reserve espaço para os submódulos e as bibliotecas nativas. A automação de <a href="https://github.com/zonaro/Jolven/blob/master/.github/workflows/android-home.yml">build Android</a> lista as etapas e verifica o pacote, o nome e as duas arquiteturas.</p>
