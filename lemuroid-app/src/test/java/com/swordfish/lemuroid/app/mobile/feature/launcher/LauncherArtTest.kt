@@ -2,15 +2,24 @@
 package com.swordfish.lemuroid.app.mobile.feature.launcher
 
 import com.swordfish.lemuroid.lib.library.covers.FolderArtworkScanner
+import com.swordfish.lemuroid.lib.library.covers.ZipArtworkScanner
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.FileOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 private const val BOX =
     "https://thumbnails.libretro.com/Nintendo%20-%20Super%20Nintendo%20Entertainment%20System/" +
         "Named_Boxarts/Chrono%20Trigger%20(USA).png"
 
 class LauncherArtTest {
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
     @Test
     fun titleSwapsFolder() = assertEquals(BOX.replace("/Named_Boxarts/", "/Named_Titles/"), LauncherArt.title(BOX))
 
@@ -95,5 +104,40 @@ class LauncherArtTest {
         val local = FolderArtworkScanner.FolderArt(screen = "file:///roms/screen.png")
         assertEquals(emptyList<String>(), LauncherArt.bigArtCandidates(icon, local))
         assertEquals(listOf(local.screen, icon), LauncherArt.tileArtCandidates(icon, local))
+    }
+
+    @Test
+    fun zipArtworkIsUsedByLauncherAndManualCoverWins() {
+        val zip = tempFolder.newFile("Chrono Trigger.zip")
+        ZipOutputStream(FileOutputStream(zip)).use { output ->
+            listOf(
+                "Chrono Trigger.sfc" to "rom",
+                "cover.png" to "cover-bytes",
+                "screen.webp" to "screen-bytes",
+            ).forEach { (name, content) ->
+                output.putNextEntry(ZipEntry(name))
+                output.write(content.toByteArray())
+                output.closeEntry()
+            }
+        }
+        val zipArt =
+            ZipArtworkScanner.scanZip(zip, "Chrono Trigger.sfc", "sfc", tempFolder.newFolder("art"))
+        val expected = listOf(zipArt.screen, zipArt.cover)
+        assertEquals(expected, LauncherArt.bigArtCandidates(BOX, zipArt))
+        assertEquals(expected, LauncherArt.tileArtCandidates(BOX, zipArt))
+
+        val manual = "file:///data/user/0/app/files/custom-covers/cover_1.abc.png"
+        assertEquals(listOf(manual), LauncherArt.bigArtCandidates(BOX, zipArt, manual))
+        assertEquals(listOf(manual), LauncherArt.tileArtCandidates(BOX, zipArt, manual))
+    }
+
+    @Test
+    fun invalidZipFallsBackToDerivedArt() {
+        val corrupt = tempFolder.newFile("broken.zip")
+        corrupt.writeText("not a zip")
+        val zipArt =
+            ZipArtworkScanner.scanZip(corrupt, "Game.nes", "nes", tempFolder.newFolder("art"))
+        assertEquals(LauncherArt.bigArt(BOX), LauncherArt.bigArtCandidates(BOX, zipArt))
+        assertEquals(LauncherArt.tileArt(BOX), LauncherArt.tileArtCandidates(BOX, zipArt))
     }
 }

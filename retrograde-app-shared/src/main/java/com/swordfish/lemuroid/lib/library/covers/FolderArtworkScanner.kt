@@ -131,8 +131,16 @@ object FolderArtworkScanner {
                 entriesCache[cacheKey] = System.currentTimeMillis() to fresh
                 fresh
             }
-        return resolve(entries, gameName, gameExtension)
+        val folderArt = resolve(entries, gameName, gameExtension)
+        val zipArt = ZipArtworkScanner.find(context, game, gameUri)
+        return FolderArt(
+            cover = folderArt.cover ?: zipArt.cover,
+            screen = folderArt.screen ?: zipArt.screen,
+        )
     }
+
+    /** True when [name] has an artwork image extension, regardless of its role. */
+    fun isImageName(name: String): Boolean = name.substringAfterLast('.', "").lowercase(Locale.ROOT) in IMAGE_EXTENSIONS
 
     /**
      * Pure matching logic so ambiguous folders can be tested without Android storage.
@@ -143,15 +151,14 @@ object FolderArtworkScanner {
      * Every role accepts png, jpg, jpeg and webp (case-insensitive).
      */
     fun resolve(
-        entries: List<Pair<String, String>>,
+        entries: List<Pair<String, String?>>,
         gameName: String,
         gameExtension: String,
     ): FolderArt {
         val images =
             entries
                 .mapNotNull { (name, uri) ->
-                    val extension = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
-                    if (extension !in IMAGE_EXTENSIONS) return@mapNotNull null
+                    if (uri.isNullOrBlank() || !isImageName(name)) return@mapNotNull null
                     val base = name.substringBeforeLast('.').lowercase(Locale.ROOT)
                     ImageEntry(base = base, uri = uri)
                 }.sortedBy { it.uri }
@@ -165,7 +172,7 @@ object FolderArtworkScanner {
     }
 
     private fun isAmbiguous(
-        entries: List<Pair<String, String>>,
+        entries: List<Pair<String, String?>>,
         gameBase: String,
         gameExtension: String,
     ): Boolean {
