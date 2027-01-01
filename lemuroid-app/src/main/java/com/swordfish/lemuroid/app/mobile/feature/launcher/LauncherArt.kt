@@ -1,7 +1,6 @@
 // Adapted from soujoaomoraes/Cartridge (GPL-3.0), see CARTRIDGE.md
 package com.swordfish.lemuroid.app.mobile.feature.launcher
 
-
 /**
  * Deriva a tela de título e a tela de jogo a partir da URL da capa do libretro-thumbnails.
  * Capas escolhidas pela pessoa (file:, content:) ficam como estão.
@@ -9,7 +8,10 @@ package com.swordfish.lemuroid.app.mobile.feature.launcher
 object LauncherArt {
     @androidx.compose.runtime.Composable
     fun forGame(game: com.swordfish.lemuroid.lib.library.db.entity.Game): List<String> =
-        listOfNotNull(com.swordfish.lemuroid.app.mobile.feature.main.backgroundUrl(game)) + bigArt(game.coverFrontUrl)
+        listOfNotNull(
+            com.swordfish.lemuroid.app.mobile.feature.main
+                .backgroundUrl(game),
+        ) + bigArt(game.coverFrontUrl)
 
     private const val HOST = "://thumbnails.libretro.com/"
     private const val BOXARTS = "/Named_Boxarts/"

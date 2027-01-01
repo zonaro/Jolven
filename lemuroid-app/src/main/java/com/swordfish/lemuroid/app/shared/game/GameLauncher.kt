@@ -35,15 +35,21 @@ class GameLauncher(
             return false
         }
 
-        val selectedSlot = activity.getSharedPreferences("save-slots", 0)
-            .getString(game.systemId + "|" + game.fileName, "").orEmpty()
+        val selectedSlot =
+            activity
+                .getSharedPreferences("save-slots", 0)
+                .getString(game.systemId + "|" + game.fileName, "")
+                .orEmpty()
         val sessionGame = game.copy().apply { saveSlot = selectedSlot }
         GlobalScope.launch {
             val system = GameSystem.findById(game.systemId)
-            val overrideName = activity.getSharedPreferences("core-per-game", 0)
-                .getString(game.systemId + "|" + game.fileUri, null)
-            val coreConfig = system.systemCoreConfigs.firstOrNull { it.coreID.coreName == overrideName }
-                ?: coresSelection.getCoreConfigForSystem(system)
+            val overrideName =
+                activity
+                    .getSharedPreferences("core-per-game", 0)
+                    .getString(game.systemId + "|" + game.fileUri, null)
+            val coreConfig =
+                system.systemCoreConfigs.firstOrNull { it.coreID.coreName == overrideName }
+                    ?: coresSelection.getCoreConfigForSystem(system)
             // Cartridge (spec 0014): o jogo Java não devolve resultado, então não há handleGameFinish para
             // reagendar as tarefas de fundo; não as cancela.
             if (system.id != SystemID.J2ME) gameLaunchTaskHandler.handleGameStart(activity.applicationContext)

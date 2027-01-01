@@ -40,13 +40,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapConcat
 import kotlinx.coroutines.flow.flatMapMerge
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
@@ -89,7 +89,10 @@ class LemuroidLibrary(
         }
 
     @OptIn(FlowPreview::class)
-    private fun indexProviders(startedAtMs: Long, scanned: MutableSet<String>): Flow<IndexProgress> {
+    private fun indexProviders(
+        startedAtMs: Long,
+        scanned: MutableSet<String>,
+    ): Flow<IndexProgress> {
         val gameMetadata = gameMetadataProvider.get()
         val enabledProviders = storageProviderRegistry.get().enabledProviders
         return enabledProviders
@@ -106,8 +109,13 @@ class LemuroidLibrary(
     ): Flow<IndexProgress> =
         provider
             .listBaseStorageFiles()
-            .onEach { files -> files.firstOrNull()?.uri?.scheme?.let { scanned.add(it) } }
-            .flatMapConcat { StorageFilesMerger.mergeDataFiles(provider, it).asFlow() }
+            .onEach { files ->
+                files
+                    .firstOrNull()
+                    ?.uri
+                    ?.scheme
+                    ?.let { scanned.add(it) }
+            }.flatMapConcat { StorageFilesMerger.mergeDataFiles(provider, it).asFlow() }
             .batchWithSizeAndTime(MAX_BUFFER_SIZE, MAX_TIME)
             .flatMapMerge { processBatch(it, provider, startedAtMs, gameMetadata) }
 
@@ -282,7 +290,10 @@ class LemuroidLibrary(
         runCatching { provider.getStorageFile(baseStorageFile) }
             .getOrNull()
 
-    private fun cleanUp(startedAtMs: Long, scanned: Set<String>) {
+    private fun cleanUp(
+        startedAtMs: Long,
+        scanned: Set<String>,
+    ) {
         kotlin.runCatching {
             if (scanned.any { it != "smb" }) removeDeletedBios(startedAtMs)
         }
@@ -333,17 +344,37 @@ class LemuroidLibrary(
         )
     }
 
-    private fun removeDeletedDataFiles(startedAtMs: Long, scanned: Set<String>) {
+    private fun removeDeletedDataFiles(
+        startedAtMs: Long,
+        scanned: Set<String>,
+    ) {
         Timber.d("Deleting data files from db before: $startedAtMs")
-        val dataFiles = retrogradedb.dataFileDao().selectByLastIndexedAtLessThan(startedAtMs)
-            .filter { android.net.Uri.parse(it.fileUri).scheme in scanned }
+        val dataFiles =
+            retrogradedb
+                .dataFileDao()
+                .selectByLastIndexedAtLessThan(startedAtMs)
+                .filter {
+                    android.net.Uri
+                        .parse(it.fileUri)
+                        .scheme in scanned
+                }
         retrogradedb.dataFileDao().delete(dataFiles)
     }
 
-    private fun removeDeletedGames(startedAtMs: Long, scanned: Set<String>) {
+    private fun removeDeletedGames(
+        startedAtMs: Long,
+        scanned: Set<String>,
+    ) {
         Timber.d("Deleting games from db before: $startedAtMs")
-        val games = retrogradedb.gameDao().selectByLastIndexedAtLessThan(startedAtMs)
-            .filter { android.net.Uri.parse(it.fileUri).scheme in scanned }
+        val games =
+            retrogradedb
+                .gameDao()
+                .selectByLastIndexedAtLessThan(startedAtMs)
+                .filter {
+                    android.net.Uri
+                        .parse(it.fileUri)
+                        .scheme in scanned
+                }
 
         // Clean up custom cover files before removing the database rows
         customCoverManager.deleteCoversForGames(games)

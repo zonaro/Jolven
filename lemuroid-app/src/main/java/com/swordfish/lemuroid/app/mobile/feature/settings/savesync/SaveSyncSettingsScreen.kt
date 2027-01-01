@@ -47,9 +47,11 @@ private fun SaveSyncSettingsScreenContent(
 ) {
     val context = LocalContext.current
 
-    val configure = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
-    ) { viewModel.refresh() }
+    val configure =
+        androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts
+                .StartActivityForResult(),
+        ) { viewModel.refresh() }
 
     val saveSyncState =
         viewModel.uiState

@@ -41,8 +41,9 @@ class SmbShare private constructor(
     val isConnected: Boolean
         get() = connection.isConnected && share.isConnected
 
-    fun list(directory: String): List<Entry> {
-        return share.list(directory)
+    fun list(directory: String): List<Entry> =
+        share
+            .list(directory)
             .filter { it.fileName != "." && it.fileName != ".." }
             .map {
                 val isDirectory = it.fileAttributes and FileAttributes.FILE_ATTRIBUTE_DIRECTORY.value != 0L
@@ -54,7 +55,6 @@ class SmbShare private constructor(
                     isDirectory = isDirectory,
                 )
             }
-    }
 
     /**
      * Stream of a file of the share; closing it closes the file (the share stays open). It is read in blocks of
@@ -155,7 +155,9 @@ class SmbShare private constructor(
     }
 
     /** A file of the share read at any position, kept open until [close]. */
-    class RandomAccessFile(private val file: File) : Closeable {
+    class RandomAccessFile(
+        private val file: File,
+    ) : Closeable {
         val size: Long = file.fileInformation.standardInformation.endOfFile
 
         fun read(
@@ -209,7 +211,8 @@ class SmbShare private constructor(
                 SMBClient(
                     // No socket timeout: it closed connections that only had nothing to receive for a while (a
                     // game reading from its memory cache), which is not a network failure. Requests keep theirs.
-                    SmbjConfig.builder()
+                    SmbjConfig
+                        .builder()
                         .withTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
                         .withReadBufferSize(READ_BUFFER_SIZE)
                         .build(),

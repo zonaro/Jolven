@@ -7,10 +7,20 @@ import com.swordfish.lemuroid.lib.library.GameSystem
 import kotlinx.coroutines.flow.Flow
 
 abstract class SaveSyncManager {
-    data class RemoteSave(val id: String, val name: String, val bytes: Long)
+    data class RemoteSave(
+        val id: String,
+        val name: String,
+        val bytes: Long,
+    )
+
     open val canBrowseCloud = false
+
     open fun listCloudSaves(): List<RemoteSave> = emptyList()
-    open fun exportCloudSave(save: RemoteSave, output: java.io.OutputStream): Unit = error("Sem integração de nuvem")
+
+    open fun exportCloudSave(
+        save: RemoteSave,
+        output: java.io.OutputStream,
+    ): Unit = error("Sem integração de nuvem")
 
     abstract fun getProvider(): String
 

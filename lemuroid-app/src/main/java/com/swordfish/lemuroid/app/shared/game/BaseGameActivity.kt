@@ -16,11 +16,11 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.swordfish.lemuroid.app.mobile.feature.app.LemuroidApp
+import com.swordfish.lemuroid.app.mobile.feature.app.LemuroidAppViewModel
 import com.swordfish.lemuroid.app.mobile.feature.game.GameActivity
 import com.swordfish.lemuroid.app.mobile.feature.game.GameService
 import com.swordfish.lemuroid.app.mobile.feature.settings.SettingsManager
-import com.swordfish.lemuroid.app.mobile.feature.app.LemuroidApp
-import com.swordfish.lemuroid.app.mobile.feature.app.LemuroidAppViewModel
 import com.swordfish.lemuroid.app.shared.GameMenuContract
 import com.swordfish.lemuroid.app.shared.ImmersiveActivity
 import com.swordfish.lemuroid.app.shared.coreoptions.CoreOption
@@ -47,10 +47,10 @@ import com.swordfish.lemuroid.lib.saves.StatesPreviewManager
 import com.swordfish.libretrodroid.session.LibretroDroidSession
 import com.swordfish.libretrodroid.session.SessionState
 import com.swordfish.touchinput.radial.sensors.TiltConfiguration
-import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import javax.inject.Inject
 
 abstract class BaseGameActivity : ImmersiveActivity() {
     protected lateinit var game: Game
@@ -107,11 +107,23 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         val vk = engines.getBoolean("vk:$gameKey", false)
         val awards = engines.getBoolean("awards:$gameKey", false)
         if ((vk || awards) && systemCoreConfig.coreID.coreName != "tgbdual") {
-            val alternatePlay = AlphaPlay(this, game, systemCoreConfig, vk, awards, ::performSuccessfulActivityFinish, ::performErrorFinish)
+            val alternatePlay =
+                AlphaPlay(
+                    this,
+                    game,
+                    systemCoreConfig,
+                    vk,
+                    awards,
+                    ::performSuccessfulActivityFinish,
+                    ::performErrorFinish,
+                )
             alternate = alternatePlay
-            onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() = alternatePlay.exit()
-            })
+            onBackPressedDispatcher.addCallback(
+                this,
+                object : androidx.activity.OnBackPressedCallback(true) {
+                    override fun handleOnBackPressed() = alternatePlay.exit()
+                },
+            )
             alternatePlay.start()
             return
         }
@@ -146,9 +158,10 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
         setContent {
             LemuroidApp(
-                viewModel = androidx.lifecycle.viewmodel.compose.viewModel(
-                    factory = LemuroidAppViewModel.Factory(applicationContext, sharedPreferences),
-                ),
+                viewModel =
+                    androidx.lifecycle.viewmodel.compose.viewModel(
+                        factory = LemuroidAppViewModel.Factory(applicationContext, sharedPreferences),
+                    ),
             ) {
                 BaseGameScreen(viewModel = baseGameScreenViewModel) {
                     GameScreen(viewModel)
@@ -174,7 +187,10 @@ abstract class BaseGameActivity : ImmersiveActivity() {
         lifecycle.addObserver(baseGameScreenViewModel.touchControls)
         lifecycle.addObserver(baseGameScreenViewModel.inputs)
         lifecycleScope.launch {
-            baseGameScreenViewModel.state.first { it.session == SessionState.Initializing || it.session == SessionState.Ready }
+            baseGameScreenViewModel.state.first {
+                it.session == SessionState.Initializing ||
+                    it.session == SessionState.Ready
+            }
             lifecycle.addObserver(
                 object : DefaultLifecycleObserver {
                     private var recorder: kotlinx.coroutines.Job? = null
@@ -182,15 +198,16 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                     override fun onResume(owner: LifecycleOwner) {
                         LibretroDroidSession.start()
                         if (!systemCoreConfig.statesSupported) return
-                        recorder = lifecycleScope.launch {
-                            while (true) {
-                                kotlinx.coroutines.delay(1000)
-                                val state = baseGameScreenViewModel.state.value
-                                if (state.session == SessionState.Ready && !state.busy) {
-                                    SessionTools.capture(this@BaseGameActivity)
+                        recorder =
+                            lifecycleScope.launch {
+                                while (true) {
+                                    kotlinx.coroutines.delay(1000)
+                                    val state = baseGameScreenViewModel.state.value
+                                    if (state.session == SessionState.Ready && !state.busy) {
+                                        SessionTools.capture(this@BaseGameActivity)
+                                    }
                                 }
                             }
-                        }
                     }
 
                     override fun onPause(owner: LifecycleOwner) {
@@ -428,7 +445,9 @@ abstract class BaseGameActivity : ImmersiveActivity() {
             if (data?.hasExtra(GameMenuContract.RESULT_RESET) == true ||
                 data?.hasExtra(GameMenuContract.RESULT_LOAD) == true ||
                 data?.hasExtra(GameMenuContract.RESULT_CHANGE_DISK) == true
-            ) SessionTools.clear()
+            ) {
+                SessionTools.clear()
+            }
             Timber.i("Game menu dialog response: ${data?.extras.dump()}")
             if (data?.getBooleanExtra(GameMenuContract.RESULT_RESET, false) == true) {
                 baseGameScreenViewModel.reset()

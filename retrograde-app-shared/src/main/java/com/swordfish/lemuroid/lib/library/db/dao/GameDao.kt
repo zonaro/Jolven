@@ -28,7 +28,10 @@ import androidx.room.Update
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import kotlinx.coroutines.flow.Flow
 
-data class DeveloperCount(val developer: String, val count: Int)
+data class DeveloperCount(
+    val developer: String,
+    val count: Int,
+)
 
 @Dao
 interface GameDao {
@@ -158,7 +161,10 @@ interface GameDao {
     )
 
     @Query("UPDATE games SET lastPlayedAt = :timestamp WHERE id = :gameId")
-    suspend fun updateLastPlayedAt(gameId: Int, timestamp: Long)
+    suspend fun updateLastPlayedAt(
+        gameId: Int,
+        timestamp: Long,
+    )
 
     @Update
     suspend fun update(game: Game)

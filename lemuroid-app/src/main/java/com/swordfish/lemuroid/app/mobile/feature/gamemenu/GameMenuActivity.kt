@@ -257,7 +257,7 @@ private fun GameMenuHeader(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(start = 8.dp, end = 8.dp)
+                .padding(start = 8.dp, end = 8.dp),
     ) {
         AnimatedVisibility(
             modifier = Modifier.align(Alignment.CenterStart),
@@ -279,7 +279,7 @@ private fun GameMenuHeader(
         )
         IconButton(
             modifier = Modifier.align(Alignment.CenterEnd),
-            onClick = onClose
+            onClick = onClose,
         ) {
             Icon(Icons.Filled.Close, stringResource(R.string.close))
         }

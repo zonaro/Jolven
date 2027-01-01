@@ -46,6 +46,7 @@ enum class GameMenuRoute(
         titleId = R.string.game_menu_settings,
         parent = HOME,
     ),
+
     // Cartridge: jogar com amigos (spec 0015).
     NETPLAY(
         route = "netplay",

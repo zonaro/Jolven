@@ -34,9 +34,9 @@ import com.swordfish.lemuroid.lib.injection.PerFragment
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import dagger.Provides
 import dagger.android.ContributesAndroidInjector
-import javax.inject.Inject
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
+import javax.inject.Inject
 
 @OptIn(DelicateCoroutinesApi::class)
 class MainTVActivity :
@@ -48,10 +48,17 @@ class MainTVActivity :
     @Inject
     lateinit var library: com.swordfish.lemuroid.lib.library.LemuroidLibrary
 
-    private val detailGame = androidx.compose.runtime.mutableStateOf<com.swordfish.lemuroid.lib.library.db.entity.Game?>(null)
+    private val detailGame =
+        androidx.compose.runtime
+            .mutableStateOf<com.swordfish.lemuroid.lib.library.db.entity.Game?>(
+                null,
+            )
     private lateinit var gameInteractorForDetails: GameInteractor
 
-    fun openDetails(game: com.swordfish.lemuroid.lib.library.db.entity.Game, interactor: GameInteractor) {
+    fun openDetails(
+        game: com.swordfish.lemuroid.lib.library.db.entity.Game,
+        interactor: GameInteractor,
+    ) {
         gameInteractorForDetails = interactor
         detailGame.value = game
     }
@@ -69,7 +76,9 @@ class MainTVActivity :
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_tv_main)
-        val overlay = androidx.compose.ui.platform.ComposeView(this)
+        val overlay =
+            androidx.compose.ui.platform
+                .ComposeView(this)
         addContentView(overlay, android.view.ViewGroup.LayoutParams(1, 1))
         overlay.setContent {
             androidx.compose.material3.MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {

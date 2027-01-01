@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.game.GameService
 import com.swordfish.lemuroid.app.mobile.feature.settings.SettingsManager
+import com.swordfish.lemuroid.app.shared.game.netplay.CartridgeNetplay
 import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelInput
 import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelSaves
 import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelSideEffects
@@ -26,8 +28,6 @@ import com.swordfish.lemuroid.lib.game.GameLoaderError
 import com.swordfish.lemuroid.lib.game.GameLoaderException
 import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
-import com.swordfish.lemuroid.R
-import com.swordfish.lemuroid.app.shared.game.netplay.CartridgeNetplay
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.saves.SavesManager
 import com.swordfish.lemuroid.lib.saves.StatesManager
@@ -40,7 +40,6 @@ import com.swordfish.touchinput.radial.sensors.TiltConfiguration
 import com.swordfish.touchinput.radial.settings.TouchControllerSettingsManager
 import gg.padkit.inputevents.InputEvent
 import gg.padkit.inputstate.InputState
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,7 +47,6 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 class BaseGameScreenViewModel(
@@ -85,7 +83,11 @@ class BaseGameScreenViewModel(
     internal val touchControls =
         GameViewModelTouchControls(
             settingsManager,
-            TouchControllerSettingsManager(com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper.getSharedPreferences(appContext), system.id.dbname),
+            TouchControllerSettingsManager(
+                com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
+                    .getSharedPreferences(appContext),
+                system.id.dbname,
+            ),
             inputs,
             tilt,
             sideEffects,
@@ -139,7 +141,11 @@ class BaseGameScreenViewModel(
             is CartridgeNetplay.Event.Joined -> appContext.getString(R.string.cartridge_netplay_joined, event.player)
             is CartridgeNetplay.Event.PlayersChanged ->
                 appContext.getString(
-                    if (event.joined) R.string.cartridge_netplay_player_joined else R.string.cartridge_netplay_player_left,
+                    if (event.joined) {
+                        R.string.cartridge_netplay_player_joined
+                    } else {
+                        R.string.cartridge_netplay_player_left
+                    },
                     event.players,
                 )
             is CartridgeNetplay.Event.Failed -> appContext.getString(NetplayTexts.error(event.error))
@@ -182,12 +188,13 @@ class BaseGameScreenViewModel(
                 .first()
                 .gameData
 
-        val video = com.swordfish.lemuroid.app.shared.settings.GameVideoSettings(
-            settingsManager.performanceMode(),
-            settingsManager.screenFilter(),
-            if (settingsManager.hdMode()) settingsManager.hdModeQuality() else null,
-            settingsManager.enableImmersiveMode(),
-        )
+        val video =
+            com.swordfish.lemuroid.app.shared.settings.GameVideoSettings(
+                settingsManager.performanceMode(),
+                settingsManager.screenFilter(),
+                if (settingsManager.hdMode()) settingsManager.hdModeQuality() else null,
+                settingsManager.enableImmersiveMode(),
+            )
         mutableState.update { it.copy(video = video) }
         val config = GameSessionConfig.build(appContext, data, systemCoreConfig, settingsManager, video)
 
@@ -201,8 +208,9 @@ class BaseGameScreenViewModel(
             .collect { sessionState ->
                 mutableState.update { it.copy(session = sessionState) }
                 if (sessionState is SessionState.Failed) {
-                    val errorCode = (sessionState.error as? RetroException)?.errorCode
-                        ?: LibretroDroidSession.ERROR_GENERIC
+                    val errorCode =
+                        (sessionState.error as? RetroException)?.errorCode
+                            ?: LibretroDroidSession.ERROR_GENERIC
 
                     sideEffects.requestFailureFinish(
                         GameMessages.gameErrorMessage(
@@ -316,13 +324,14 @@ class BaseGameScreenViewModel(
     fun toggleFastForward() {
         if (state.value.session != SessionState.Ready) return
         LibretroDroidSession.apply {
-            frameSpeed = when (frameSpeed) {
-                1 -> 2
-                2 -> 4
-                4 -> 8
-                8 -> 16
-                else -> 1
-            }
+            frameSpeed =
+                when (frameSpeed) {
+                    1 -> 2
+                    2 -> 4
+                    4 -> 8
+                    8 -> 16
+                    else -> 1
+                }
         }
     }
 
