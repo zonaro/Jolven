@@ -1,113 +1,13 @@
-name: Retire reviewed merged branches
-on:
-  push:
-    branches: [maintenance/format-review]
+name: Review branch ancestry
+on: workflow_dispatch
 permissions:
-  contents: write
-  pull-requests: read
+  contents: read
 jobs:
-  retire:
-    if: github.repository == 'zonaro/Jolven' && github.run_attempt == 1
+  review:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Verify exact revisions, ancestry and open pull requests
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          master=$(git rev-parse refs/remotes/origin/master)
-          test "$master" = "f7fbdefed18f0e863c959ce2b92adfec02585e6f"
-          test "$(gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .target_commitish)" = "$master"
-          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq '.[] | (.head.ref, .base.ref)' > "$RUNNER_TEMP/active"
-          opts=()
-          refs=()
-          while read -r name sha; do
-            case "$name" in master|main|release|unstable*|maintenance/*|feat/*|feature/jolven-manual) exit 1;; esac
-            if grep -Fxq "$name" "$RUNNER_TEMP/active"; then echo "Active PR $name"; continue; fi
-            test "$(git rev-parse "refs/remotes/origin/$name")" = "$sha"
-            git merge-base --is-ancestor "$sha" "$master"
-            opts+=("--force-with-lease=refs/heads/$name:$sha")
-            refs+=(":refs/heads/$name")
-          done <<'REVIEWED'
-          add-core-options fccf75044b609e64e4ccfe24a88fc81c7c3fc04a
-          add-hd-mode c07b2b5d2b0bfb5da59069e1d80490f144c8848a
-          add-melonds-core d75acd051ad6cc03c5c9b98c50da93c37efeaebc
-          add-support-3ds 8283dbfcb518ab7dc316606d8d757d9adecb54b5
-          add-support-for-psx ec544f0a2923bee8708ff60268cbc6dc5ab450bd
-          better-cd-support 13d80263ca15534430b62909eb17b5eb2046d0e1
-          better-core-management 9eba2a2ba0ef8ac3040816e2af03b9464be4eb3b
-          better-gamepad-customization e01d4ff3ad88a7d7538ee16eec82f1a31d3a7c12
-          better-gamepad-layouts 8450ed2248b7cf0a1aca2aea8c02c93e39e28ce6
-          better-saves 08acf9efb3ad02401d912258dc5deb75958495b4
-          better-touch-controls 523c6ca88df3e0f29405764454e47a4525989648
-          bios-support 03d34a213f807a2d46756c66b307ffd8a67fc0f8
-          change-gamepad-binding-settings ad55a33c9e314c6eb48980afd1bba08627462742
-          change-virtual-pads 3a99211b72f00744750193407676fb61c8f355aa
-          checkstyle e7bf9d18049ed13dbc7c8a2e569638cf4ce74be5
-          controls-refactoring 036b30dc7101096b89f94219643beb76a63d6718
-          coroutines 924168f2464468efe08c307192bfe9992ba25736
-          disk-index-in-save-state 6163bbe03e3295ffdf863bf3a86d1cb865856b45
-          dosbox-pure-support eabce326f581b74bee35b72b455c977c8ca4ce53
-          feature/android-home 2d073463b866695372fdd5bfb6384bc166b490bf
-          feature/fork-integrations 983f53f6f2afc0b4a9f66351820e25839cd64c60
-          feature/link-tv-skins 236891eb7c15c2f250db1135266869998e123f0d
-          feature/migrate-touch-controls 75d755a8002ae9f4656f0e115cfa5fbe8f7aa9c1
-          feature/remote-skins 604268baaaa2d7b9d5a70581d1bf78025e364e24
-          finishing-touches-1-7-0 a7828dbc2dbc46cd71580f26125d188583bbaa17
-          fix-dpad-issues 18402d7b3ce91b53e310fecbe794fddfdd5262b7
-          fix-game-activity-layout 929fa33dcbb8ee7a8b4c9ebe4a0d00a92dfc6217
-          fix-new-checkstyle b890f53f9ea75df0e11dea9d4a909889800d80f8
-          fix-potential-gl-crash 17f6975e477c2f371c964bf75a7513121925d574
-          fix-save-entries 64e7af87b2b029c769145c7833cb26dc2e9b6d2e
-          fix-save-state-crashes 6854beee859d04776e669577729d2f7fe010afdc
-          fix/reintroduce-style-checks 4db88f373035fe0af05688ffc052d717bfd70ba4
-          foreground-process 5b0188fb32b8dd4c381d5a790a69f0147d11d997
-          gamepad-key-bindings 89b8bef2db2edc446edaabb3ae065f693b4c556f
-          gdrive-saves-sync faa726662341a7278133baee084eacec9eaa4128
-          google-play-delivery-reprise 7f1e98546f6c98d4de33460eac0c6a36467240a6
-          google-play-delivery-the-revenge abda5225c12d7d969ea7b1a50142b096302a7632
-          gyro-analog 8fed94f747e21fe64d4e59d76521b547ad662f22
-          handle-supported-architectures dfca0fb1c6675f9945f725e524a53005e35c7f7b
-          improve-long-press-experience cfcbb17deaea413027f81286ffe84da4c496d294
-          improve-scanning fd8871ff58d4efb40988b34e69b5bc1b77b17beb
-          improve-style-game-activity 1dc82b84502e8f7f2b343f8085fd40fd0f68fbac
-          improve-touch-control-behaviour 4659415ff5b04d273e386739e88f9f53a21973d4
-          labels-on-touch-controls 2a1ace5c229fde14c077f63091f87452a5abc7cf
-          lemuroid 13ca1fb38008a6b5cedccaa67650326f949d3426
-          libretro-vfs cdbabd699a2b57dae3855dfc85f492558543f6c9
-          libretrodroid cd1e8f19ea637803130128a0335fbd3addb4efa3
-          make-direct-load-optional 440f8ee7f4a737ec40b22bdd50d81ed2e4913e71
-          mame-support 635e74b62f4b1f6745e5cfbfaeacab925d04a125
-          migrate-mobile-ui-to-jetpack-compose c84b1febaa6c129bc9867346e58a10f24b0f0c76
-          more-platforms 54ed274b0d0c147433b6a6ff2d50b6c47a9cde17
-          more-settings 0e2584fae1387235645c33a87d1ffb27125ff195
-          motion-sensors-side-buttons 5924e90121fca3ee37c9bc79cd5538cd9e883c94
-          multi-files-rom-scanning 227b30ec11b203493e7672d10b56d936d101e9ed
-          new-game-activity aebc1b5618e5d0a793990b2bec3c68916d5a2f8d
-          nintendo-ds-support 8a24a8e8a9427b422ac5f68e29b753e7d857577a
-          no-cores-in-free-version 901549b0804d04632727aabf498ed8cc254f2f27
-          refactor-layouts 5311de69b035067ef96d7374c88575987d8bdf9c
-          rumble-events 288468a1cb47e80b2539b85d7cde8a5eedd0f1f3
-          scan-psp-games-by-serial fdfa9fd7f9bb564a5d6be143ebbb3f6245821a6a
-          shortcuts 4526c08a5e3423653b8fa8ba18ecf3561879e631
-          small-ui-improvements b182ec48afd2cf2e4534efff800dc6112a193727
-          some-fixes 70044ac242460f4590c8c0bc1a770c000dcfbfde
-          some-tv-tests 474ec04687a080b0abdd0571146838487b680364
-          support-for-linear-triggers 5a19c16223e9852bd8669b04fc70b1c9a8211c05
-          support-libretro-controllers ab23500e4dc7109eef566a6dced808e4036c93e5
-          support-psp fe0e4489ff32e6bfe3d0c75ee7b19fa5a98678e9
-          support-sms 9b16bd00d0148978fc3cd36cccc7790f78398027
-          touch-controls-fixes 7c580ebb6a2972b0bad32af0f3ee92619f872abd
-          tv-favorites f56b6213d224f5bf5c9c74b363f7c880e117cb3e
-          update-cores 30b9b11df9c5d4661e95658fbdcf08855b27ff12
-          various-fixes 22f1b3d38bba3469ae71d8590fd6536badbe0748
-          wonderswan 215d2e77ffa35e92596112348c30526d8a550d08
-          workaround-shield-select-mapped-to-back d8bcc7eb686a8831c7ee864c616d71ca0db1a99a
-          fix/fix-ktlint-formats 1cc476b1c45e4283579f045f3247e3b20d27b7bb
-          fix/fix-r8-dynamic-build-issues b042c56d975990a895b4b6974992718cd238a011
-          REVIEWED
-          test "${#refs[@]}" -gt 0
-          git push --atomic "${opts[@]}" origin "${refs[@]}"
+          persist-credentials: false
+      - run: git branch --remotes --merged origin/master
