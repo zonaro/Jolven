@@ -36,6 +36,7 @@ import com.swordfish.lemuroid.app.utils.android.settings.booleanPreferenceState
 import com.swordfish.lemuroid.app.utils.android.settings.indexPreferenceState
 import com.swordfish.lemuroid.app.utils.android.settings.intPreferenceState
 import com.swordfish.lemuroid.app.utils.android.stringListResource
+import com.swordfish.lemuroid.app.mobile.feature.settings.device.DeviceSettingsDetector
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -278,6 +279,15 @@ private fun MiscSettings(
             },
             onClick = { navController.navigateToRoute(MainRoute.SETTINGS_ADVANCED) },
         )
+        if (DeviceSettingsDetector().isGpdXdPlusCleanRom()) {
+            LemuroidSettingsMenuLink(
+                title = { Text(text = stringResource(id = R.string.device_settings_title)) },
+                subtitle = {
+                    Text(text = stringResource(id = R.string.device_settings_category_cleanrom))
+                },
+                onClick = { navController.navigateToRoute(MainRoute.SETTINGS_DEVICE) },
+            )
+        }
     }
 }
 

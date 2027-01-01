@@ -287,4 +287,25 @@
     <string name="settings_rumble_destination_auto">Automatic</string>
     <string name="settings_rumble_destination_controller">Controller only</string>
     <string name="settings_rumble_destination_device">Device vibration</string>
+
+    <!-- Device / CleanROM settings (GPD XD Plus CleanROM only, no root) -->
+    <string name="device_settings_title">Device (CleanROM)</string>
+    <string name="device_settings_category_cleanrom">CleanROM device settings</string>
+    <string name="device_settings_title_hdmi_enable">HDMI output</string>
+    <string name="device_settings_description_hdmi_enable">Enable HDMI video output</string>
+    <string name="device_settings_title_hdmi_video_resolution">HDMI video resolution</string>
+    <string name="device_settings_description_hdmi_video_resolution">Use HDMI video resolution setting</string>
+    <string name="device_settings_title_net_speed">Network speed in status bar</string>
+    <string name="device_settings_title_battery_percentage">Battery percentage in status bar</string>
+    <string name="device_settings_title_display_density">Forced display density (DPI)</string>
+    <string name="device_settings_title_night_mode">Night mode</string>
+    <string name="device_settings_title_double_tap_wake">Double tap to wake</string>
+    <string name="device_settings_title_wake_gesture">Wake gesture</string>
+    <string name="device_settings_subtitle_value">%1$s</string>
+    <string name="device_settings_subtitle_dpi">%1$s DPI</string>
+    <string name="device_settings_title_grant_write_settings">Grant write settings permission</string>
+    <string name="device_settings_description_grant_write_settings">Allow Jolven to change HDMI and other system settings</string>
+    <string name="device_settings_title_open_cleanrom">Open CleanROM settings</string>
+    <string name="device_settings_description_open_cleanrom">Open the native CleanROM settings screen</string>
+    <string name="device_settings_error_open_cleanrom">Could not open CleanROM settings</string>
 </resources>

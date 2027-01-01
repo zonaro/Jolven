@@ -1,0 +1,6 @@
+<resources>
+    <string name="cleanrom_read_only">Read only. Allow changes to system settings to edit supported switches.</string>
+    <string name="cleanrom_driving">Driving mode</string>
+    <string name="cleanrom_failed">Could not confirm this change. Check your device settings.</string>
+    <string name="cleanrom_missing">Unavailable</string>
+</resources>

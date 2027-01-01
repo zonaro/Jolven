@@ -36,6 +36,10 @@ Nas versões com ajuda integrada, abra **Configurações → Manual do Jolven**.
 - Pesquise por título, marque favoritos e abra jogos recentes. A biblioteca é compartilhada entre as interfaces. Na TV, mantenha o botão de seleção pressionado sobre o jogo para abrir seus detalhes. Alguns sites e seletores de documentos funcionam melhor com mouse ou teclado.
 - No carrossel, use o direcional para navegar, **A** para abrir, **B** para voltar, **X** para favorito, **Y** para jogo surpresa, **Start** para configurações e **Select** para pesquisa ou menu contextual. Na lista de consoles, pressione ↑ para alcançar a barra de ferramentas.
 
+### GPD XD Plus com CleanROM
+
+Em aparelhos GPD cujo modelo contém XD Plus e cuja versão de sistema contém CleanROM, **Configurações → Dispositivo (CleanROM)** exibe os ajustes disponíveis sem root. Alterar a saída HDMI ou o modo de direção requer autorização do Android. A resolução é exibida como código do firmware. Para alterações avançadas use o atalho nativo. [Manual do dispositivo](https://zonaro.github.io/Jolven/guia/#cleanrom).
+
 ### Aparência
 
 Em **Configurações → Interface**, toque para alternar e volte ao início. **Default** prioriza a biblioteca, **Artflix** destaca as artes, **PS5** usa uma faixa de jogos e **PS3** organiza a navegação em eixos. Os nomes dos temas indicam o visual. Não significam emulação desses consoles.
