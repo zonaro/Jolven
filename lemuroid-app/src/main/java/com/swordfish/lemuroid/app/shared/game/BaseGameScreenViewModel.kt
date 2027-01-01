@@ -281,7 +281,7 @@ class BaseGameScreenViewModel(
     fun saveSlot(index: Int) {
         if (!netplayAllowsSaving()) return // Cartridge
         withLoading {
-            saves.saveSlot(index)
+            reportSaveFailure { saves.saveSlot(index) }
         }
     }
 
@@ -326,6 +326,16 @@ class BaseGameScreenViewModel(
         }
     }
 
+    private suspend fun reportSaveFailure(block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            sideEffects.showToast(appContext.getString(R.string.jolven_save_failed))
+        }
+    }
+
     fun requestFinish() {
         val currentState = state.value
         if (currentState.session != SessionState.Ready) {
@@ -338,7 +348,7 @@ class BaseGameScreenViewModel(
         val protectsSaves = CartridgeNetplay.protectsSaves
         GameService.schedule {
             if (!protectsSaves) { // Cartridge: na partida de um amigo, não salva
-                runCatching {
+                reportSaveFailure {
                     saves.writeSaveSnapshot(saves.captureSaveSnapshot())
                 }
             }
@@ -351,7 +361,7 @@ class BaseGameScreenViewModel(
         if (currentState.session != SessionState.Ready || currentState.busy) return
         if (CartridgeNetplay.protectsSaves) return // Cartridge: na partida de um amigo, não salva
         GameService.schedule {
-            saves.writeSaveSnapshot(saves.captureSaveSnapshot())
+            reportSaveFailure { saves.writeSaveSnapshot(saves.captureSaveSnapshot()) }
         }
     }
 

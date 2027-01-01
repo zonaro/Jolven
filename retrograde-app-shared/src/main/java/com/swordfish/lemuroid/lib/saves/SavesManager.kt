@@ -50,7 +50,7 @@ class SavesManager(
                         saveFile.writeBytesAtomic(data)
                     }
                 }
-            result.getOrNull()
+            result.getOrThrow()
         }
     }
 

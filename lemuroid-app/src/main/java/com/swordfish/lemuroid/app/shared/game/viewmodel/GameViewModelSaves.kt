@@ -72,7 +72,17 @@ class GameViewModelSaves(
 
     suspend fun captureSaveSnapshot(): SaveSnapshot {
         val sramState = LibretroDroidSession.serializeSRAM()
-        val autoSaveState = if (isAutoSaveEnabled()) getCurrentSaveState() else null
+        val autoSaveState =
+            try {
+                if (isAutoSaveEnabled()) getCurrentSaveState() else null
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                // State serialization must not discard an already captured cartridge save.
+                Timber.w(error, "Auto state unavailable")
+                sideEffects.showToast(appContext.getString(R.string.jolven_state_failed))
+                null
+            }
         return SaveSnapshot(sramState, autoSaveState)
     }
 

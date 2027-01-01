@@ -111,7 +111,7 @@ class StatesManager(
                 writeStateToDisk(fileName, coreName, saveState.state)
                 writeMetadataToDisk(fileName, coreName, saveState.metadata)
             }
-        }
+        }.getOrThrow()
     }
 
     private fun writeMetadataToDisk(
