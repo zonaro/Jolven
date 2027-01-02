@@ -44,6 +44,7 @@ import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.saves.SavesManager
 import com.swordfish.lemuroid.lib.saves.StatesManager
 import com.swordfish.lemuroid.lib.saves.StatesPreviewManager
+import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
 import com.swordfish.libretrodroid.session.LibretroDroidSession
 import com.swordfish.libretrodroid.session.SessionState
 import com.swordfish.touchinput.radial.sensors.TiltConfiguration
@@ -68,6 +69,9 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
     @Inject
     lateinit var statesPreviewManager: StatesPreviewManager
+
+    @Inject
+    lateinit var saveSyncManager: SaveSyncManager
 
     @Inject
     lateinit var coreVariablesManager: CoreVariablesManager
@@ -145,6 +149,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                         savesManager,
                         statesManager,
                         statesPreviewManager,
+                        saveSyncManager,
                         coreVariablesManager,
                         rumbleManager,
                         gameLoader,

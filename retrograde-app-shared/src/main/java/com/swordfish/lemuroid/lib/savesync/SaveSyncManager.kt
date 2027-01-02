@@ -5,6 +5,7 @@ import android.content.Context
 import com.swordfish.lemuroid.lib.library.CoreID
 import com.swordfish.lemuroid.lib.library.GameSystem
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 abstract class SaveSyncManager {
     data class RemoteSave(
@@ -39,6 +40,14 @@ abstract class SaveSyncManager {
     abstract fun computeSavesSpace(): String
 
     abstract fun computeStatesSpace(core: CoreID): String
+
+    open fun isSrmSyncEnabled(): Boolean = false
+
+    open fun syncSrm(cores: Set<CoreID>): Flow<Int> = emptyFlow()
+
+    open fun uploadSrmOnExit(cores: Set<CoreID>): Int = 0
+
+    open fun checkSrmBeforePlay(cores: Set<CoreID>): SrmVersionCheck = SrmVersionCheck.UP_TO_DATE
 
     fun getDisplayNameForCore(
         context: Context,

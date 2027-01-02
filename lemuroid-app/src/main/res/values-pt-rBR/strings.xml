@@ -71,6 +71,8 @@
     <string name="settings_save_sync_configure">Configurar %1$s</string>
     <string name="settings_save_sync_include_saves">Sincronizar saves no jogo</string>
     <string name="settings_save_sync_include_saves_description">%1$s no dispositivo</string>
+    <string name="settings_save_sync_srm_opt_in">Sincronizar saves .srm na pasta visível do Jolven</string>
+    <string name="settings_save_sync_srm_opt_in_description">Opcional. Apenas saves .sram criados pelo Jolven na pasta selecionada; conflitos e saves anteriores são preservados.</string>
     <string name="settings_save_sync_include_states">Status da sincronização</string>
     <string name="settings_save_sync_include_states_description">Mais conveniente, mas mais pesada e menos confiável. Escolha quais cores/sistemas você deseja sincronizar</string>
     <string name="game_context_menu_add_to_favorites">Adicionar aos Favoritos</string>

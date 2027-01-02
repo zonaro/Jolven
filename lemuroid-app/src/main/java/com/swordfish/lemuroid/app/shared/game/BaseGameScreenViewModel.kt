@@ -32,6 +32,7 @@ import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.saves.SavesManager
 import com.swordfish.lemuroid.lib.saves.StatesManager
 import com.swordfish.lemuroid.lib.saves.StatesPreviewManager
+import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
 import com.swordfish.libretrodroid.RetroException
 import com.swordfish.libretrodroid.Variable
 import com.swordfish.libretrodroid.session.LibretroDroidSession
@@ -47,6 +48,7 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
 class BaseGameScreenViewModel(
@@ -61,6 +63,7 @@ class BaseGameScreenViewModel(
     savesManager: SavesManager,
     statesManager: StatesManager,
     statesPreviewManager: StatesPreviewManager,
+    private val saveSyncManager: SaveSyncManager,
     private val coreVariablesManager: CoreVariablesManager,
     private val rumbleManager: RumbleManager,
     gameLoader: GameLoader,
@@ -106,6 +109,12 @@ class BaseGameScreenViewModel(
             sideEffects,
         )
 
+    private suspend fun prepareSrmSync(): Boolean =
+        withTimeoutOrNull(SRM_SYNC_TIMEOUT_MS) {
+            saveSyncManager.syncSrm(setOf(systemCoreConfig.coreID)).first()
+            true
+        } ?: false
+
     data class GameState(
         val video: com.swordfish.lemuroid.app.shared.settings.GameVideoSettings? = null,
         val session: SessionState = SessionState.Closed,
@@ -122,6 +131,7 @@ class BaseGameScreenViewModel(
     init {
         viewModelScope.launch {
             try {
+                prepareSrmSync()
                 startGame(gameLoader, game, requestLoadSave)
             } catch (e: Exception) {
                 reportStartupError(e)
@@ -404,4 +414,8 @@ class BaseGameScreenViewModel(
     ): Boolean = inputs.sendKeyEvent(keyCode, event)
 
     fun sendMotionEvent(event: MotionEvent): Boolean = inputs.sendMotionEvent(event)
+
+    private companion object {
+        private const val SRM_SYNC_TIMEOUT_MS = 20_000L
+    }
 }

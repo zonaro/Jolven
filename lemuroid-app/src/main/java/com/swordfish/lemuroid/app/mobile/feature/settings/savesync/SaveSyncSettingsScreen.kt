@@ -94,6 +94,19 @@ private fun SaveSyncSettingsScreenContent(
                 },
                 enabled = saveSyncState.isConfigured && !isSyncInProgress,
             )
+            LemuroidSettingsSwitch(
+                state = booleanPreferenceState(R.string.pref_key_save_sync_srm_opt_in, default = false),
+                title = { Text(text = stringResource(id = R.string.settings_save_sync_srm_opt_in)) },
+                subtitle = {
+                    Text(
+                        text =
+                            stringResource(
+                                id = R.string.settings_save_sync_srm_opt_in_description,
+                            ),
+                    )
+                },
+                enabled = saveSyncState.isConfigured && !isSyncInProgress,
+            )
             LemuroidSettingsListMultiSelect(
                 state =
                     stringsSetPreferenceState(
