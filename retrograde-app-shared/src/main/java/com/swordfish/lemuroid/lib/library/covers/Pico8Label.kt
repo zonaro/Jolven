@@ -9,7 +9,7 @@ import java.util.zip.Deflater
 import java.util.zip.Inflater
 
 /**
- * Cartucho de PICO-8 (GPLv3, spec 0007): a etiqueta fica em uma região 128x128 do PNG de 160x205,
+ * Cartucho de PICO-8: a etiqueta fica em uma região 128x128 do PNG de 160x205,
  * começando em (16, 24). Os 2 bits baixos de cada canal guardam o dado do cartucho, então a
  * validação olha apenas os bits altos (a imagem visível da etiqueta).
  *
@@ -47,7 +47,8 @@ object Pico8Label {
      * Retorna null para PNG corrompido, interlaced, de outra profundidade ou sem IDAT.
      */
     fun decode(png: ByteArray): PngImage? {
-        if (png.size < PNG_SIGNATURE.size + 12 ||
+        if (png.size > MAX_BYTES ||
+            png.size < PNG_SIGNATURE.size + 12 ||
             !png.copyOfRange(0, PNG_SIGNATURE.size).contentEquals(PNG_SIGNATURE)
         ) {
             return null
@@ -64,14 +65,15 @@ object Pico8Label {
         val idat = ByteArrayOutputStream()
         var sawIhdr = false
         var sawIdat = false
+        var sawIend = false
 
         while (offset + 8 <= png.size) {
             val length = readUInt32(png, offset)
             val type = String(png, offset + 4, 4, Charsets.US_ASCII)
             val dataStart = offset + 8
-            if (length > Int.MAX_VALUE - 12) return null
+            if (length > png.size - dataStart - 4L) return null
+            if (!sawIhdr && type != "IHDR") return null
             val dataEnd = dataStart + length.toInt()
-            if (dataEnd + 4 > png.size) return null
 
             val data = png.copyOfRange(dataStart, dataEnd)
             val expectedCrc = readUInt32(png, dataEnd)
@@ -85,7 +87,8 @@ object Pico8Label {
                     if (sawIhdr || length.toInt() != 13) return null
                     val widthLong = readUInt32(data, 0)
                     val heightLong = readUInt32(data, 4)
-                    if (widthLong > 100_000 || heightLong > 100_000) return null
+                    if (widthLong !in 1L..CART_WIDTH.toLong() || heightLong !in 1L..CART_HEIGHT.toLong()) return null
+                    if (data[10].toInt() != 0 || data[11].toInt() != 0) return null
                     width = widthLong.toInt()
                     height = heightLong.toInt()
                     bitDepth = data[8].toInt()
@@ -94,7 +97,7 @@ object Pico8Label {
                     sawIhdr = true
                 }
                 "PLTE" -> {
-                    if (palette != null || length == 0L || length % 3 != 0L) return null
+                    if (sawIdat || palette != null || length !in 3L..768L || length % 3 != 0L) return null
                     val entries = IntArray((length / 3).toInt())
                     for (i in entries.indices) {
                         val r = data[i * 3].toInt() and 0xFF
@@ -112,17 +115,21 @@ object Pico8Label {
                     idat.write(data)
                     sawIdat = true
                 }
-                "IEND" -> break
+                "IEND" -> {
+                    if (length != 0L || dataEnd + 4 != png.size) return null
+                    sawIend = true
+                    break
+                }
+                else -> if (type[0].isUpperCase()) return null
             }
 
             offset = dataEnd + 4
         }
 
-        if (!sawIhdr || !sawIdat) return null
+        if (!sawIhdr || !sawIdat || !sawIend) return null
         if (bitDepth != 8 || interlace != 0) return null
         if (colorType !in setOf(0, 2, 3, 4, 6)) return null
         if (colorType == 3 && palette == null) return null
-        if (width <= 0 || height <= 0 || width > 100_000 || height > 100_000) return null
 
         val channels =
             when (colorType) {
@@ -132,10 +139,8 @@ object Pico8Label {
                 4 -> 2
                 else -> 4
             }
-        val expected = height.toLong() * (1L + width.toLong() * channels)
-        if (expected > Int.MAX_VALUE - 16) return null
-        val raw = inflate(idat.toByteArray()) ?: return null
-        if (raw.size.toLong() != expected) return null
+        val expected = height * (1 + width * channels)
+        val raw = inflate(idat.toByteArray(), expected) ?: return null
 
         val pixels = IntArray(width * height)
         var previousRaw = ByteArray(channels * width)
@@ -143,12 +148,12 @@ object Pico8Label {
         for (y in 0 until height) {
             val filter = raw[rowOffset++].toInt()
             if (filter < 0 || filter > 4) return null
-            // Os preditores usam os bytes cruzados da linha anterior, não os reconstruídos.
+            // Average and Paeth predict from unsigned, already reconstructed samples.
             val currentRaw = ByteArray(channels * width)
             for (i in currentRaw.indices) {
-                val a = if (i >= channels) currentRaw[i - channels].toInt() else 0
-                val b = previousRaw[i].toInt()
-                val c = if (i >= channels) previousRaw[i - channels].toInt() else 0
+                val a = if (i >= channels) currentRaw[i - channels].toInt() and 0xFF else 0
+                val b = previousRaw[i].toInt() and 0xFF
+                val c = if (i >= channels) previousRaw[i - channels].toInt() and 0xFF else 0
                 val rawValue = raw[rowOffset + i].toInt() and 0xFF
                 currentRaw[i] =
                     (
@@ -248,25 +253,16 @@ object Pico8Label {
 
     /** Etiqueta de uma cor só: os 2 bits baixos de cada canal guardam o cartucho e não contam. */
     fun isBlank(pixels: IntArray): Boolean {
-        var first = 0
-        var second = 0
-        var haveFirst = false
-        var haveSecond = false
+        var first: Int? = null
         for (pixel in pixels) {
-            val value = pixel and 0xFCFCFC
-            when {
-                !haveFirst || value == first -> {
-                    first = value
-                    haveFirst = true
-                }
-                !haveSecond || value == second -> {
-                    second = value
-                    haveSecond = true
-                }
-                else -> return false
+            val value = if ((pixel ushr 24) < 4) -1 else pixel and 0xFCFCFC
+            if (first == null) {
+                first = value
+            } else if (value != first) {
+                return false
             }
         }
-        return !haveSecond
+        return true
     }
 
     private fun writePng(
@@ -349,18 +345,21 @@ object Pico8Label {
         return result
     }
 
-    private fun inflate(data: ByteArray): ByteArray? {
+    private fun inflate(
+        data: ByteArray,
+        expected: Int,
+    ): ByteArray? {
         val inflater = Inflater()
         return try {
             inflater.setInput(data)
-            val output = ByteArrayOutputStream(data.size)
-            val buffer = ByteArray(8192)
+            val output = ByteArray(expected)
+            var offset = 0
             while (!inflater.finished()) {
-                val count = inflater.inflate(buffer)
+                val count = inflater.inflate(output, offset, expected - offset)
                 if (count == 0) break
-                output.write(buffer, 0, count)
+                offset += count
             }
-            if (inflater.finished()) output.toByteArray() else null
+            if (inflater.finished() && offset == expected && inflater.remaining == 0) output else null
         } catch (_: DataFormatException) {
             null
         } finally {

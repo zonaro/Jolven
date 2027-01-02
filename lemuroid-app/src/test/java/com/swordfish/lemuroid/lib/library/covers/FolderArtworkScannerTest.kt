@@ -117,7 +117,6 @@ class FolderArtworkScannerTest {
                 entries("game.p8.png", "other.p8.png", "cover.png"),
                 "game",
                 "p8.png",
-                setOf("game.p8.png", "other.p8.png"),
             )
         assertNull(result.cover)
         assertNull(result.screen)
@@ -130,8 +129,20 @@ class FolderArtworkScannerTest {
                 entries("game.p8.png", "cover.png"),
                 "game",
                 "p8.png",
-                setOf("game.p8.png"),
             )
         assertEquals("file:///roms/cover.png", result.cover)
+    }
+
+    @Test
+    fun cartIsNeverUsedAsAnOrdinaryImageAndTextCartsAlsoCountAsGames() {
+        val result =
+            FolderArtworkScanner.resolve(
+                entries("Game.P8.PNG", "Other.p8", "cover.png", "screen.jpg", "Game-cover.webp"),
+                "game",
+                "p8.png",
+            )
+        assertEquals("file:///roms/Game-cover.webp", result.cover)
+        assertNull(result.screen)
+        assertNull(FolderArtworkScanner.resolve(entries("Game.p8.png"), "Game.p8", "nes").cover)
     }
 }

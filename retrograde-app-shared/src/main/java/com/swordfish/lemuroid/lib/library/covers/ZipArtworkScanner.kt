@@ -3,6 +3,7 @@ package com.swordfish.lemuroid.lib.library.covers
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
+import com.swordfish.lemuroid.common.files.CompoundExtensions
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import timber.log.Timber
 import java.io.ByteArrayOutputStream
@@ -20,7 +21,7 @@ object ZipArtworkScanner {
     const val MAX_EXTRACTED_ENTRIES = 16
     const val MAX_STREAM_BYTES = 64_000_000L
 
-    private const val CACHE_DIR = "zip-art"
+    internal const val CACHE_DIR = "zip-art"
     private const val READ_BUFFER_SIZE = 8_192
 
     /** Returns artwork stored inside [gameUri] when it points to a ZIP archive. */
@@ -29,7 +30,6 @@ object ZipArtworkScanner {
         game: Game,
         gameUri: Uri,
     ): FolderArtworkScanner.FolderArt {
-        if (!isZipUri(context, gameUri)) return FolderArtworkScanner.FolderArt()
         val outputDir = File(context.filesDir, CACHE_DIR)
         return when (gameUri.scheme) {
             "file" -> {
@@ -81,7 +81,7 @@ object ZipArtworkScanner {
                 while (entries.size < MAX_ENTRIES && bounded.remaining > 0) {
                     val entry = zip.nextEntry ?: break
                     entries.add(entry)
-                    if (isEligibleImage(entry)) {
+                    if (isEligibleImage(entry, gameName)) {
                         val bytes = zip.readAtMost(MAX_IMAGE_BYTES + 1)
                         if (bytes.isNotEmpty() && bytes.size <= MAX_IMAGE_BYTES) {
                             images[entry.name] = bytes
@@ -114,7 +114,7 @@ object ZipArtworkScanner {
         }
         val images = LinkedHashMap<String, ByteArray>()
         for (entry in entries) {
-            if (!isEligibleImage(entry)) continue
+            if (!isEligibleImage(entry, gameName)) continue
             val bytes = zip.getInputStream(entry).use { it.readAtMost(MAX_IMAGE_BYTES + 1) }
             if (bytes.isNotEmpty() && bytes.size <= MAX_IMAGE_BYTES) {
                 images[entry.name] = bytes
@@ -157,7 +157,7 @@ object ZipArtworkScanner {
         }
     }
 
-    private fun isZipUri(
+    internal fun isZipUri(
         context: Context,
         uri: Uri,
     ): Boolean {
@@ -170,18 +170,26 @@ object ZipArtworkScanner {
         return name?.endsWith(".zip", ignoreCase = true) == true
     }
 
-    private fun gameExtension(game: Game): String =
-        game.fileName
-            .substringAfterLast('/')
-            .substringAfterLast('.', "")
-            .lowercase()
+    private fun gameExtension(game: Game): String = CompoundExtensions.extension(game.fileName.substringAfterLast('/'))
 
-    private fun isEligibleImage(entry: ZipEntry): Boolean =
+    private fun isEligibleImage(
+        entry: ZipEntry,
+        gameName: String,
+    ): Boolean =
         !entry.isDirectory &&
             !entry.name.contains("..") &&
             !entry.name.startsWith("/") &&
             (entry.size < 0 || entry.size <= MAX_IMAGE_BYTES) &&
-            FolderArtworkScanner.isImageName(entry.name)
+            (FolderArtworkScanner.isImageName(entry.name) || isCartEntry(entry.name, gameName))
+
+    private fun isCartEntry(
+        name: String,
+        gameName: String,
+    ): Boolean {
+        if (!name.endsWith(".p8.png", ignoreCase = true)) return false
+        val candidate = if ('/' in gameName) name else name.substringAfterLast('/')
+        return candidate.equals(gameName, ignoreCase = true)
+    }
 
     private fun resolveArt(
         entryNames: List<String>,
@@ -191,29 +199,32 @@ object ZipArtworkScanner {
         gameName: String,
         gameExtension: String,
     ): FolderArtworkScanner.FolderArt {
-        val uris =
-            images.mapValues { (name, bytes) ->
-                if (Pico8ArtScanner.isPico8Cart(name)) {
-                    // O cartucho .p8.png vira a capa pela etiqueta recortada, não pelo PNG inteiro.
-                    writeLabelArtwork(outputDir, sourceKey, name, bytes) ?: ""
-                } else {
-                    writeArtwork(outputDir, sourceKey, name, bytes)
-                }
+        val pairs =
+            entryNames.map { name ->
+                val bytes = images[name]?.takeIf { FolderArtworkScanner.isImageName(name) }
+                name.substringAfterLast('/') to bytes?.let { writeArtwork(outputDir, sourceKey, name, it) }
             }
-        val pairs = entryNames.map { name -> name.substringAfterLast('/') to uris[name] }
-        val baseName = gameName.substringAfterLast('/').substringBeforeLast('.')
-        return FolderArtworkScanner.resolve(pairs, baseName, gameExtension)
+        val fileName = gameName.substringAfterLast('/')
+        val baseName = CompoundExtensions.discard(fileName)
+        val isCart = fileName.endsWith(".p8.png", ignoreCase = true)
+        val art = FolderArtworkScanner.resolve(pairs, baseName, if (isCart) "p8.png" else gameExtension)
+        if (!isCart || art.cover != null) return art
+        val entry =
+            if (gameName in images) {
+                gameName
+            } else {
+                images.keys.singleOrNull { isCartEntry(it, gameName) } ?: return art
+            }
+        return art.copy(cover = writeLabelArtwork(outputDir, images.getValue(entry)))
     }
 
     private fun writeLabelArtwork(
         outputDir: File,
-        sourceKey: String,
-        entryName: String,
         bytes: ByteArray,
     ): String? {
-        val key = "$sourceKey:$entryName".hashCode().toUInt().toString(16)
-        val file = File(File(outputDir, key), "label.png")
-        return Pico8Label.extractTo(bytes, file)?.toURI().toString()
+        val file = File(File(outputDir, Pico8ArtScanner.sha256(bytes)), "label.png")
+        if (file.isFile && file.length() > 0) return file.toURI().toString()
+        return Pico8Label.extractTo(bytes, file)?.toURI()?.toString()
     }
 
     private fun writeArtwork(

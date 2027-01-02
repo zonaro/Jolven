@@ -17,7 +17,7 @@ import java.util.Locale
  * com [Context] lê o conteúdo e grava no armazenamento privado do app.
  */
 object Pico8ArtScanner {
-    private const val CACHE_DIR = "pico8-art"
+    internal const val CACHE_DIR = "pico8-art"
 
     private val HEX = "0123456789abcdef".toCharArray()
 
@@ -49,16 +49,19 @@ object Pico8ArtScanner {
         outputDir: File,
         toUri: (File) -> String,
     ): FolderArtworkScanner.FolderArt {
-        if (!isPico8Cart(game.fileName)) return FolderArtworkScanner.FolderArt()
+        if (!game.fileName.endsWith(".p8.png", ignoreCase = true)) return FolderArtworkScanner.FolderArt()
         val bytes = runCatching { readBytes(game.fileUri) }.getOrNull() ?: return FolderArtworkScanner.FolderArt()
         if (bytes.isEmpty() || bytes.size > Pico8Label.MAX_BYTES) return FolderArtworkScanner.FolderArt()
 
-        val safeName = "label-${game.id}-${sha256(bytes)}.png"
+        // All new games have id 0 until Room inserts the batch. The URI stays stable across that insert.
+        val prefix = "label-${sha256(game.fileUri.toByteArray())}-"
+        val safeName = "$prefix${sha256(bytes)}.png"
         val output = File(outputDir, safeName)
+        if (output.isFile && output.length() > 0) return FolderArtworkScanner.FolderArt(cover = toUri(output))
         val extracted = Pico8Label.extractTo(bytes, output) ?: return FolderArtworkScanner.FolderArt()
         outputDir
             .listFiles()
-            ?.filter { it.name.startsWith("label-${game.id}-") && it.name != safeName }
+            ?.filter { it.name.startsWith(prefix) && it.name.endsWith(".png") && it.name != safeName }
             ?.forEach { it.delete() }
         return FolderArtworkScanner.FolderArt(cover = toUri(extracted))
     }
@@ -95,10 +98,8 @@ object Pico8ArtScanner {
         return output.toByteArray()
     }
 
-    private fun sha256(bytes: ByteArray): String {
-        val digest =
-            runCatching { MessageDigest.getInstance("SHA-256").digest(bytes) }.getOrNull()
-                ?: return bytes.size.toString()
+    internal fun sha256(bytes: ByteArray): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
         val builder = StringBuilder(digest.size * 2)
         for (byte in digest) {
             val value = byte.toInt() and 0xFF

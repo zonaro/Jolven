@@ -46,6 +46,49 @@ class Pico8ArtScannerTest {
     }
 
     @Test
+    fun keepsLabelsOfDifferentCartsBeforeTheDatabaseAssignsIds() {
+        val dir = tempFolder.newFolder("new-carts")
+        val first = scan("one.p8.png", TestPng.pico8Cart(), dir)
+        val otherCart = TestPng.pico8Cart(label = { x, y -> 0xFF000000.toInt() or (y shl 16) or x })
+        val second = scan("two.P8.PNG", otherCart, dir)
+
+        assertTrue(File(URI.create(first.cover!!)).isFile)
+        assertTrue(File(URI.create(second.cover!!)).isFile)
+        assertEquals(2, dir.listFiles()?.size)
+    }
+
+    @Test
+    fun reindexSkipsLabelLookupForManualCoverAndNonCart() {
+        val manual = game("game.p8.png").copy(coverFrontUrl = "file:///app/custom-covers/cover_7.abc.png")
+        val untouched = pico8CoverForUpdate(manual, { true }) { error("Manual cover must bypass label extraction") }
+        assertNull(untouched)
+        assertNull(pico8CoverForUpdate(game("game.nes"), { error("Not a cartridge") }) { error("Not a cartridge") })
+    }
+
+    @Test
+    fun reindexAddsAStoredLabelAndPreservesMetadataWhenArtIsMissing() {
+        val existing = game("game.p8.png").copy(id = 7, coverFrontUrl = "https://example.test/cover.png")
+        val label = scan(existing.fileName, TestPng.pico8Cart(), tempFolder.newFolder("art")).cover!!
+
+        val refreshed = pico8CoverForUpdate(existing, { false }) { label }
+        assertEquals(existing.copy(coverFrontUrl = label), refreshed)
+        assertNull(pico8CoverForUpdate(existing, { false }) { null })
+        assertNull(pico8CoverForUpdate(refreshed!!, { false }) { label })
+    }
+
+    @Test
+    fun reindexDropsOnlyObsoleteGeneratedOrWholeCartCovers() {
+        val existing = game("game.p8.png")
+        val obsolete = listOf(existing.fileUri, "file:///app/pico8-art/label-a.png", "file:/app/zip-art/b/label.png")
+        for (cover in obsolete) {
+            val updated = pico8CoverForUpdate(existing.copy(coverFrontUrl = cover), { false }) { null }
+            assertEquals(existing, updated)
+        }
+        val explicit = existing.copy(coverFrontUrl = "file:///roms/cover.png")
+        assertNull(pico8CoverForUpdate(explicit, { false }) { null })
+    }
+
+    @Test
     fun ignoresCartWithBlankLabel() {
         val dir = tempFolder.newFolder("art")
         val cart =
@@ -128,21 +171,23 @@ class Pico8ArtScannerTest {
         bytes: ByteArray,
         outputDir: File,
     ): FolderArtworkScanner.FolderArt {
-        val uri = "file:///roms/$fileName"
+        val game = game(fileName)
         return Pico8ArtScanner.find(
-            game =
-                Game(
-                    fileName = fileName,
-                    fileUri = uri,
-                    title = fileName,
-                    systemId = "pico8",
-                    developer = null,
-                    coverFrontUrl = null,
-                    lastIndexedAt = 0L,
-                ),
-            readBytes = { readUri -> if (readUri == uri) bytes else null },
+            game = game,
+            readBytes = { readUri -> if (readUri == game.fileUri) bytes else null },
             outputDir = outputDir,
             toUri = { it.toURI().toString() },
         )
     }
+
+    private fun game(fileName: String) =
+        Game(
+            fileName = fileName,
+            fileUri = "file:///roms/$fileName",
+            title = fileName,
+            systemId = "pico8",
+            developer = null,
+            coverFrontUrl = null,
+            lastIndexedAt = 0L,
+        )
 }

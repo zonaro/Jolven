@@ -26,7 +26,7 @@ import com.swordfish.lemuroid.lib.bios.BiosManager
 import com.swordfish.lemuroid.lib.bios.CartridgeBios
 import com.swordfish.lemuroid.lib.library.covers.CustomCoverManager
 import com.swordfish.lemuroid.lib.library.covers.FolderArtworkScanner
-import com.swordfish.lemuroid.lib.library.covers.Pico8ArtScanner
+import com.swordfish.lemuroid.lib.library.covers.pico8CoverForUpdate
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.lib.library.db.entity.DataFile
 import com.swordfish.lemuroid.lib.library.db.entity.Game
@@ -185,19 +185,12 @@ class LemuroidLibrary(
         retrogradedb.gameDao().update(updatedGames)
     }
 
-    private fun refreshPico8Cover(game: Game): Game {
-        if (!Pico8ArtScanner.isPico8Cart(game.fileName)) return game
-        // Edição manual tem prioridade sobre a etiqueta do cartucho.
-        if (CustomCoverManager.isCustomCoverUri(game.coverFrontUrl, context)) return game
-        val localCover = FolderArtworkScanner.find(context, game).cover
-        return if (localCover != null &&
-            localCover != game.coverFrontUrl
-        ) {
-            game.copy(coverFrontUrl = localCover)
-        } else {
-            game
-        }
-    }
+    private fun refreshPico8Cover(game: Game): Game =
+        pico8CoverForUpdate(
+            game,
+            hasCustomCover = { CustomCoverManager.isCustomCoverUri(game.coverFrontUrl, context) },
+            labelCover = { FolderArtworkScanner.find(context, game).cover },
+        ) ?: game
 
     private fun updateDataFiles(
         entries: List<ScanEntry.GameFile>,

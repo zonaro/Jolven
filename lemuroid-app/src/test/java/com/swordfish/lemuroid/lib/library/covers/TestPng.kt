@@ -17,17 +17,19 @@ internal object TestPng {
     fun rgba(
         width: Int,
         height: Int,
+        rowFilter: (Int) -> Int = { 0 },
         pixel: (Int, Int) -> Int,
     ): ByteArray {
         val raw = ByteArray(height * (1 + width * 4))
         for (y in 0 until height) {
+            raw[y * (1 + width * 4)] = rowFilter(y).toByte()
             for (x in 0 until width) {
                 val argb = pixel(x, y)
                 val o = y * (1 + width * 4) + 1 + x * 4
                 raw[o] = ((argb shr 16) and 0xFF).toByte()
                 raw[o + 1] = ((argb shr 8) and 0xFF).toByte()
                 raw[o + 2] = (argb and 0xFF).toByte()
-                raw[o + 3] = 0xFF.toByte()
+                raw[o + 3] = (argb ushr 24).toByte()
             }
         }
 

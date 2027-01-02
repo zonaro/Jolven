@@ -91,6 +91,58 @@ class ZipArtworkScannerTest {
     }
 
     @Test
+    fun nestedCartUsesQualifiedArtAndPreservesItsScreen() {
+        val zip =
+            createZip(
+                listOf(
+                    "carts/First.P8.PNG" to TestPng.pico8Cart(),
+                    "carts/Second.p8.png" to TestPng.pico8Cart(),
+                    "cover.jpg" to bytesOf("generic"),
+                    "carts/First-cover.png" to bytesOf("qualified"),
+                    "carts/First-screen.webp" to bytesOf("screen"),
+                ),
+            )
+        val result = ZipArtworkScanner.scanZip(zip, "carts/First.P8.PNG", "png", tempFolder.newFolder("art"))
+
+        assertEquals("qualified", File(URI.create(result.cover!!)).readText())
+        assertEquals("screen", File(URI.create(result.screen!!)).readText())
+    }
+
+    @Test
+    fun streamedZipDoesNotBorrowAnotherCartsLabelOrGenericArtForABlankCart() {
+        val blank = TestPng.pico8Cart(label = { _, _ -> 0xFF000000.toInt() })
+        val zip =
+            createZip(
+                listOf(
+                    "First.p8.png" to blank,
+                    "Second.p8.png" to TestPng.pico8Cart(),
+                    "cover.jpg" to bytesOf("generic"),
+                ),
+            )
+        val dir = tempFolder.newFolder("art")
+        val result = zip.inputStream().use { ZipArtworkScanner.scanStream(it, "First.p8.png", "p8.png", dir, "test") }
+
+        assertNull(result.cover)
+        assertTrue(dir.walk().none { it.name == "label.png" })
+    }
+
+    @Test
+    fun cartNamesWithMatchingStringHashesKeepSeparateThumbnails() {
+        val firstCart = TestPng.pico8Cart()
+        val otherCart = TestPng.pico8Cart(label = { x, y -> 0xFF000000.toInt() or (y shl 16) or x })
+        val zip = createZip(listOf("Aa.p8.png" to firstCart, "BB.p8.png" to otherCart))
+        val dir = tempFolder.newFolder("art")
+        val first = ZipArtworkScanner.scanZip(zip, "Aa.p8.png", "p8.png", dir)
+        val second = ZipArtworkScanner.scanZip(zip, "BB.p8.png", "p8.png", dir)
+
+        assertTrue(first.cover != second.cover)
+        val firstLabel = Pico8Label.decode(File(URI.create(first.cover!!)).readBytes())!!
+        val secondLabel = Pico8Label.decode(File(URI.create(second.cover!!)).readBytes())!!
+        assertEquals(0xFF7E2553.toInt(), firstLabel.pixels.first())
+        assertEquals(0xFF180010.toInt(), secondLabel.pixels.first())
+    }
+
+    @Test
     fun ambiguousZipIgnoresGenericNamesButAcceptsQualifiedOnes() {
         val zip =
             createZip(
