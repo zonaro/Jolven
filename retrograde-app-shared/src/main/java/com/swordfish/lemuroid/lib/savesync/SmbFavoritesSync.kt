@@ -2,11 +2,10 @@ package com.swordfish.lemuroid.lib.savesync
 
 import com.swordfish.lemuroid.lib.storage.smb.SmbFiles
 import com.swordfish.lemuroid.lib.storage.smb.SmbShare
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import java.io.File
-import java.util.LinkedHashMap
 
 /**
  * Syncs favorites and "Continue Playing" (last access + order) between devices over the SMB/NAS
@@ -19,13 +18,18 @@ import java.util.LinkedHashMap
  * This avoids duplicates after offline edits and reconnection: entries are keyed by a stable
  * game key (systemId/fileName) and merged instead of overwritten.
  */
-@kotlinx.serialization.ExperimentalSerializationApi
+@ExperimentalSerializationApi
 class SmbFavoritesSync(
     private val share: SmbFiles,
     private val folder: String,
-    private val stateFile: File,
-    private val json: Json = Json { ignoreUnknownKeys = true; prettyPrint = true },
+    private val stateFile: java.io.File,
 ) {
+    private val json: Json =
+        Json {
+            ignoreUnknownKeys = true
+            prettyPrint = true
+        }
+
     private val remotePath = SmbShare.join(SmbShare.join(folder, ".jolven"), "library-state.json")
 
     @Serializable
@@ -54,13 +58,14 @@ class SmbFavoritesSync(
 
     private fun readLocal(): State {
         if (!stateFile.exists()) return State()
-        return runCatching { json.decodeFromString(State.serializer(), stateFile.readText()) }.getOrDefault(State())
+        val text = stateFile.readText()
+        return runCatching { json.decodeFromString(State.serializer(), text) }.getOrDefault(State())
     }
 
     private fun readRemote(): State {
-        if (!share.folderExists(SmbShare.join(folder, ".jolven"))) return State()
-        val entry = share.list(SmbShare.join(folder, ".jolven")).firstOrNull { it.name == "library-state.json" }
-            ?: return State()
+        val jolven = SmbShare.join(folder, ".jolven")
+        if (!share.folderExists(jolven)) return State()
+        val entry = share.list(jolven).firstOrNull { it.name == "library-state.json" } ?: return State()
         return try {
             val text = share.openRead(remotePath).use { it.bufferedReader().readText() }
             json.decodeFromString(State.serializer(), text)
@@ -75,25 +80,43 @@ class SmbFavoritesSync(
     }
 
     private fun writeRemote(state: State) {
-        share.makeDirectories(SmbShare.join(folder, ".jolven"))
+        val jolven = SmbShare.join(folder, ".jolven")
+        share.makeDirectories(jolven)
         val bytes = json.encodeToString(state).toByteArray()
-        share.replaceFile(remotePath, bytes.size.toLong(), share.info(remotePath), mutableSetOf(), {}, { output ->
-            output.write(bytes)
-        })
+        val write: (java.io.OutputStream) -> Unit = { output -> output.write(bytes) }
+        share.replaceFile(
+            remotePath,
+            bytes.size.toLong(),
+            share.info(remotePath),
+            mutableSetOf(),
+            {},
+            write,
+        )
     }
 
-    private fun merge(a: State, b: State): State {
+    private fun merge(
+        a: State,
+        b: State,
+    ): State {
         val byKey = LinkedHashMap<String, Entry>()
-        for (e in a.entries + b.entries) {
-            val existing = byKey[e.key]
-            byKey[e.key] = if (existing == null) e else Entry(
-                key = e.key,
-                isFavorite = existing.isFavorite || e.isFavorite,
-                lastPlayedAt = maxOf(existing.lastPlayedAt ?: 0L, e.lastPlayedAt ?: 0L).takeIf { it > 0L },
-            )
+        for (entry in a.entries + b.entries) {
+            val existing = byKey[entry.key]
+            byKey[entry.key] =
+                if (existing == null) {
+                    entry
+                } else {
+                    Entry(
+                        key = entry.key,
+                        isFavorite = existing.isFavorite || entry.isFavorite,
+                        lastPlayedAt =
+                            maxOf(
+                                existing.lastPlayedAt ?: 0L,
+                                entry.lastPlayedAt ?: 0L,
+                            ).takeIf { it > 0L },
+                    )
+                }
         }
         val ordered = byKey.values.sortedByDescending { it.lastPlayedAt ?: 0L }
         return State(ordered)
     }
-
 }
