@@ -153,15 +153,27 @@ object LocalCable {
         require(first.length() in 32768L..8388608L)
         val left = first.readBytes()
         val right = partner(context, game)?.let { File(context.filesDir, "link-$it.gb").readBytes() } ?: left
+        return packRoms(left, right)
+    }
+
+    /**
+     * Serializes two ROMs into the Link Cable payload without touching Android storage, so the
+     * local cable path can be exercised independently of the friend service.
+     */
+    fun packRoms(
+        left: ByteArray,
+        right: ByteArray?,
+    ): ByteArray {
+        val partner = right ?: left
         validate(left)
-        validate(right)
+        validate(partner)
         return ByteBuffer
-            .allocate(8 + left.size + right.size)
+            .allocate(8 + left.size + partner.size)
             .order(ByteOrder.LITTLE_ENDIAN)
             .put("LGB2".toByteArray())
             .putInt(left.size)
             .put(left)
-            .put(right)
+            .put(partner)
             .array()
             .also {
                 sessionId =

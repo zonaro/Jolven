@@ -65,6 +65,23 @@ class LinkCableFriendsControllerTest {
     }
 
     @Test
+    fun setAvailableFalseThrowsButKeepsFriends() {
+        val controller = LinkCableFriendsController(MemoryStore(), "me")
+        controller.addFriend("bob", "Bob")
+        controller.setAvailable(false)
+        assertFalse(controller.available.value)
+        try {
+            controller.sendInvite("bob")
+            throw AssertionError("expected unavailable")
+        } catch (e: LinkCableServiceUnavailableException) {
+            // expected
+        }
+        // local data untouched
+        assertTrue(controller.friends.value.any { it.id == "bob" })
+        assertEquals(0, controller.invites.value.size)
+    }
+
+    @Test
     fun persistsAcrossControllers() {
         val store = MemoryStore()
         val first = LinkCableFriendsController(store, "me")
