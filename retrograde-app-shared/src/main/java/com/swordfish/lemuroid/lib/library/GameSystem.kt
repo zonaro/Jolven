@@ -817,6 +817,34 @@ data class GameSystem(
                             rumbleSupported = true,
                             supportsLibretroVFS = true,
                         ),
+                        SystemCoreConfig(
+                            CoreID.SWANSTATION,
+                            controllerConfigs =
+                                hashMapOf(
+                                    0 to
+                                        arrayListOf(
+                                            ControllerConfigs.PSX_STANDARD,
+                                            ControllerConfigs.PSX_DUALSHOCK,
+                                        ),
+                                    1 to
+                                        arrayListOf(
+                                            ControllerConfigs.PSX_STANDARD,
+                                            ControllerConfigs.PSX_DUALSHOCK,
+                                        ),
+                                    2 to
+                                        arrayListOf(
+                                            ControllerConfigs.PSX_STANDARD,
+                                            ControllerConfigs.PSX_DUALSHOCK,
+                                        ),
+                                    3 to
+                                        arrayListOf(
+                                            ControllerConfigs.PSX_STANDARD,
+                                            ControllerConfigs.PSX_DUALSHOCK,
+                                        ),
+                                ),
+                            rumbleSupported = true,
+                            supportsLibretroVFS = true,
+                        ),
                     ),
                     uniqueExtensions = listOf(),
                     supportedExtensions = listOf("iso", "pbp", "chd", "cue", "m3u"),
