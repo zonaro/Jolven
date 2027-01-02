@@ -1,6 +1,8 @@
 package com.swordfish.lemuroid.app.mobile.feature.main
 
+import android.content.Context
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.clickable
@@ -49,6 +51,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import com.swordfish.lemuroid.lib.game.CableComparison
+import com.swordfish.lemuroid.lib.game.CableCompatibility
 import com.swordfish.lemuroid.lib.game.LocalCable
 import com.swordfish.lemuroid.lib.library.LemuroidLibrary
 import com.swordfish.lemuroid.lib.library.db.entity.Game
@@ -264,6 +268,16 @@ internal fun cleanRomName(name: String) =
         .replace(Regex("""\s+"""), " ")
         .trim()
 
+private fun displayName(
+    context: Context,
+    uri: Uri,
+): String? =
+    runCatching {
+        context.contentResolver
+            .query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+    }.getOrNull() ?: uri.lastPathSegment
+
 @Composable
 internal fun GameDetails(
     game: Game,
@@ -335,6 +349,14 @@ internal fun GameDetails(
         }
     }
     var partner by remember(game.id) { mutableStateOf(LocalCable.label(context, game)) }
+    val partnerHash = LocalCable.partnerHash(context, game)
+    var comparison by remember(game.id, partnerHash) { mutableStateOf<CableComparison?>(null) }
+    LaunchedEffect(game.id, partnerHash) {
+        comparison =
+            withContext(Dispatchers.IO) {
+                runCatching { LocalCable.compare(context, game) }.getOrNull()
+            }
+    }
 
     fun selectPartner(uri: Uri?) =
         runTask {
@@ -347,7 +369,8 @@ internal fun GameDetails(
                         }
                         out.toByteArray()
                     }
-                LocalCable.select(context, game, bytes)
+                val source = uri?.let { displayName(context, it) }
+                LocalCable.select(context, game, bytes, source)
             }
             partner = LocalCable.label(context, game)
         }
@@ -729,10 +752,28 @@ internal fun GameDetails(
                                             "Link Cable local · use dois controles ou alterne P1/P2 na tela. A dupla tem um save próprio, separado das partidas individuais. Para conectar dois dispositivos, abra a mesma dupla na mesma ordem e escolha Link Cable · Rede no menu de pausa.",
                                         )
                                         Text("Jogador 2 · " + (partner ?: "Mesma ROM"))
+                                        if (partner != null) {
+                                            CableCompatibilityCard(comparison)
+                                            val manualHint =
+                                                comparison?.manualHint
+                                                    ?: "Não foi possível comparar os cartuchos. Escolha manualmente."
+                                            Text(manualHint, style = MaterialTheme.typography.bodySmall)
+                                        }
                                         TextButton(
                                             enabled = !busy,
                                             onClick = { pickPartner.launch(arrayOf("*/*")) },
-                                        ) { Text("Escolher ROM GB/GBC") }
+                                        ) {
+                                            Text(
+                                                if (partner != null &&
+                                                    comparison?.result !=
+                                                    CableCompatibility.COMPATIBLE
+                                                ) {
+                                                    "Escolher ROM manualmente"
+                                                } else {
+                                                    "Escolher ROM GB/GBC"
+                                                },
+                                            )
+                                        }
                                         if (partner !=
                                             null
                                         ) {
@@ -847,4 +888,46 @@ internal fun backgroundUrl(game: Game): String? {
         onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
     }
     return file?.let { Uri.fromFile(java.io.File(context.filesDir, "game-backgrounds/" + it)).toString() }
+}
+
+@Composable
+private fun CableCompatibilityCard(comparison: CableComparison?) {
+    val result = comparison?.result
+    val container =
+        when (result) {
+            CableCompatibility.COMPATIBLE -> MaterialTheme.colorScheme.primaryContainer
+            CableCompatibility.DIVERGENT -> MaterialTheme.colorScheme.errorContainer
+            else -> MaterialTheme.colorScheme.surfaceVariant
+        }
+    val label =
+        when (result) {
+            CableCompatibility.COMPATIBLE -> "Compatíveis"
+            CableCompatibility.DIVERGENT -> "Divergentes"
+            CableCompatibility.UNKNOWN -> "Desconhecido"
+            null -> "Comparação indisponível"
+        }
+    Surface(color = container, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(label, style = MaterialTheme.typography.titleSmall)
+            Text("ROM 1 · ${comparison?.first?.title ?: "—"}")
+            Text("ROM 2 · ${comparison?.second?.title ?: "—"}")
+            Text("Edição: ${comparison?.first?.revision ?: "—"} / ${comparison?.second?.revision ?: "—"}")
+            Text("Região: ${comparison?.first?.region?.label ?: "—"} / ${comparison?.second?.region?.label ?: "—"}")
+            val detail =
+                when (result) {
+                    CableCompatibility.DIVERGENT ->
+                        comparison?.differences?.joinToString(", ")?.let { "Diferenças: $it" }
+                    CableCompatibility.UNKNOWN -> {
+                        val missing = comparison?.missing.orEmpty()
+                        if (missing.isEmpty()) {
+                            "Faltam dados para comparar."
+                        } else {
+                            "Não informado: ${missing.joinToString(", ")}"
+                        }
+                    }
+                    else -> null
+                }
+            detail?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        }
+    }
 }

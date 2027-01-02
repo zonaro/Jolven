@@ -1,6 +1,7 @@
 package com.swordfish.lemuroid.lib.game
 
 import android.content.Context
+import android.net.Uri
 import com.swordfish.lemuroid.lib.library.CoreID
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import java.io.File
@@ -57,6 +58,7 @@ object LocalCable {
         context: Context,
         game: Game,
         bytes: ByteArray?,
+        sourceName: String? = null,
     ) {
         val id =
             bytes?.let {
@@ -81,13 +83,66 @@ object LocalCable {
                 ?.toString(Charsets.US_ASCII)
                 ?.substringBefore('\u0000')
                 ?.trim()
-        check(
-            prefs(context)
-                .edit()
+        val editor = prefs(context).edit()
+        if (id == null) {
+            editor
+                .remove(key(game))
+                .remove(key(game) + "-name")
+                .remove(key(game) + "-source")
+        } else {
+            editor
                 .putString(key(game), id)
                 .putString(key(game) + "-name", title)
-                .commit(),
-        )
+                .putString(key(game) + "-source", sourceName)
+        }
+        check(editor.commit())
+    }
+
+    fun partnerHash(
+        context: Context,
+        game: Game,
+    ): String? = partner(context, game)
+
+    fun partnerBytes(
+        context: Context,
+        game: Game,
+    ): ByteArray? =
+        partner(context, game)?.let { digest ->
+            File(context.filesDir, "link-$digest.gb")
+                .takeIf { it.isFile }
+                ?.readBytes()
+        }
+
+    fun partnerSource(
+        context: Context,
+        game: Game,
+    ): String? = prefs(context).getString(key(game) + "-source", null)
+
+    fun compare(
+        context: Context,
+        game: Game,
+    ): CableComparison? {
+        val current = readGame(context, game) ?: return null
+        val partner = partnerBytes(context, game) ?: return null
+        return compareRoms(current, game.fileName, partner, partnerSource(context, game))
+    }
+
+    private fun readGame(
+        context: Context,
+        game: Game,
+    ): ByteArray? {
+        val patch = PatchSession.resolve(context.cacheDir, game.fileUri, game.fileName)
+        if (patch?.isFile == true) return patch.readBytes()
+        return runCatching {
+            val uri = Uri.parse(game.fileUri)
+            val stream =
+                when {
+                    uri.scheme == "file" -> File(uri.path ?: return null).inputStream()
+                    uri.scheme == null -> File(game.fileUri).inputStream()
+                    else -> context.contentResolver.openInputStream(uri) ?: return null
+                }
+            stream.use { it.readBytes() }
+        }.getOrNull()
     }
 
     fun pack(
