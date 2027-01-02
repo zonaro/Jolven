@@ -115,7 +115,7 @@ As ações de imagem aceitam links diretos HTTPS e imagens embutidas em base64 d
 
 ## Patches
 
-Para aplicar uma tradução, por exemplo, baixe o patch ou abra o arquivo local, selecione a entrada do arquivo compactado e confirme a ROM base **descompactada**. Confira plataforma e revisão. O Jolven grava o resultado em um novo arquivo e mantém a ROM original.
+Para aplicar uma tradução, por exemplo, baixe o patch ou abra o arquivo local, selecione a entrada do arquivo compactado e confirme a ROM base **descompactada**. Confira plataforma e revisão. O Jolven grava o resultado em um novo arquivo e mantém a ROM original. Ao escolher **Jogar com patch**, o app cria uma cópia temporária no cache e remove ao sair. Para manter a versão ou exportá-la, ative **Manter ROMs com patch na coleção** ou use **Exportar cópia** antes de jogar.
 
 | Formato | Como escolher a base |
 | --- | --- |
