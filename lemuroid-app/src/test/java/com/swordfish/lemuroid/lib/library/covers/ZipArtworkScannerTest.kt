@@ -1,6 +1,7 @@
 package com.swordfish.lemuroid.lib.library.covers
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -10,6 +11,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.net.URI
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -66,6 +68,26 @@ class ZipArtworkScannerTest {
             ZipArtworkScanner.scanZip(zip, "Game/Game.nes", "nes", tempFolder.newFolder("art"))
         assertEquals("jpeg-front", File(result.cover!!.removePrefix("file:")).readText())
         assertEquals("jpg-title", File(result.screen!!.removePrefix("file:")).readText())
+    }
+
+    @Test
+    fun extractsLabelFromPico8PngInsideZip() {
+        val cart =
+            TestPng.pico8Cart(
+                label = { x, y ->
+                    if (((x / 16) + (y / 16)) % 2 == 0) 0xFFFF004D.toInt() else 0xFF29ADFF.toInt()
+                },
+            )
+        val zip = createZip(listOf("Game.p8.png" to cart, "Game.sfc" to bytesOf("rom")))
+        val result = ZipArtworkScanner.scanZip(zip, "Game.p8.png", "p8.png", tempFolder.newFolder("art"))
+
+        val cover = result.cover
+        assertNotNull(cover)
+        val decoded = Pico8Label.decode(File(URI.create(cover!!)).readBytes())
+        assertNotNull(decoded)
+        assertEquals(TestPng.LABEL_SIZE, decoded!!.width)
+        assertEquals(TestPng.LABEL_SIZE, decoded.height)
+        assertEquals(0xFFFF004D.toInt(), decoded.pixels[0])
     }
 
     @Test

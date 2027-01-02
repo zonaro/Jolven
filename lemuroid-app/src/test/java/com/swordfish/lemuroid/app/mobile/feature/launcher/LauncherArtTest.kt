@@ -99,6 +99,14 @@ class LauncherArtTest {
     }
 
     @Test
+    fun manualCoverBeatsPico8Label() {
+        val manual = "file:///data/user/0/app/files/custom-covers/cover_1.abc.png"
+        val local = FolderArtworkScanner.FolderArt(cover = "file:///roms/game-label.png")
+        assertEquals(listOf(manual), LauncherArt.bigArtCandidates(BOX, local, manual))
+        assertEquals(listOf(manual), LauncherArt.tileArtCandidates(BOX, local, manual))
+    }
+
+    @Test
     fun javaIconHasNoBigArtEvenWithFolderScreen() {
         val icon = "file:///data/user/0/app/files/cartridge-java-icones/abc.png"
         val local = FolderArtworkScanner.FolderArt(screen = "file:///roms/screen.png")

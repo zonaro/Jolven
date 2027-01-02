@@ -191,10 +191,29 @@ object ZipArtworkScanner {
         gameName: String,
         gameExtension: String,
     ): FolderArtworkScanner.FolderArt {
-        val uris = images.mapValues { (name, bytes) -> writeArtwork(outputDir, sourceKey, name, bytes) }
+        val uris =
+            images.mapValues { (name, bytes) ->
+                if (Pico8ArtScanner.isPico8Cart(name)) {
+                    // O cartucho .p8.png vira a capa pela etiqueta recortada, não pelo PNG inteiro.
+                    writeLabelArtwork(outputDir, sourceKey, name, bytes) ?: ""
+                } else {
+                    writeArtwork(outputDir, sourceKey, name, bytes)
+                }
+            }
         val pairs = entryNames.map { name -> name.substringAfterLast('/') to uris[name] }
         val baseName = gameName.substringAfterLast('/').substringBeforeLast('.')
         return FolderArtworkScanner.resolve(pairs, baseName, gameExtension)
+    }
+
+    private fun writeLabelArtwork(
+        outputDir: File,
+        sourceKey: String,
+        entryName: String,
+        bytes: ByteArray,
+    ): String? {
+        val key = "$sourceKey:$entryName".hashCode().toUInt().toString(16)
+        val file = File(File(outputDir, key), "label.png")
+        return Pico8Label.extractTo(bytes, file)?.toURI().toString()
     }
 
     private fun writeArtwork(

@@ -3,6 +3,7 @@ package com.swordfish.lemuroid.lib.library.covers
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
+import com.swordfish.lemuroid.common.files.CompoundExtensions
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import java.io.File
 import java.util.Locale
@@ -88,8 +89,6 @@ object FolderArtworkScanner {
         game: Game,
     ): FolderArt {
         val gameUri = runCatching { Uri.parse(game.fileUri) }.getOrNull() ?: return FolderArt()
-        val gameName = game.fileName.substringBeforeLast('.')
-        val gameExtension = game.fileName.substringAfterLast('.', "").lowercase(Locale.ROOT)
 
         val cacheKey =
             when (gameUri.scheme) {
@@ -131,10 +130,40 @@ object FolderArtworkScanner {
                 entriesCache[cacheKey] = System.currentTimeMillis() to fresh
                 fresh
             }
-        val folderArt = resolve(entries, gameName, gameExtension)
+        val isPico8 = Pico8ArtScanner.isPico8Cart(game.fileName)
+        val pico8Carts =
+            if (isPico8) {
+                entries
+                    .map { it.first }
+                    .filter { Pico8ArtScanner.isPico8Cart(it) }
+                    .map { it.lowercase(Locale.ROOT) }
+                    .toSet()
+            } else {
+                null
+            }
+        // O .p8.png é a fonte da etiqueta, não uma imagem de capa comum: ele sai da lista e
+        // entra pela extração da região 128x128, para não usar o PNG inteiro (com o dado do
+        // cartucho) como capa.
+        val artworkEntries =
+            if (isPico8) {
+                entries.filter { (name, _) -> !name.equals(game.fileName, ignoreCase = true) }
+            } else {
+                entries
+            }
+        val gameBase =
+            if (isPico8) {
+                CompoundExtensions.discard(
+                    game.fileName,
+                )
+            } else {
+                game.fileName.substringBeforeLast('.')
+            }
+        val gameExtension = if (isPico8) "p8.png" else game.fileName.substringAfterLast('.', "").lowercase(Locale.ROOT)
+        val folderArt = resolve(artworkEntries, gameBase, gameExtension, pico8Carts)
         val zipArt = ZipArtworkScanner.find(context, game, gameUri)
+        val pico8Art = if (isPico8 && folderArt.cover == null) Pico8ArtScanner.find(context, game) else FolderArt()
         return FolderArt(
-            cover = folderArt.cover ?: zipArt.cover,
+            cover = folderArt.cover ?: zipArt.cover ?: pico8Art.cover,
             screen = folderArt.screen ?: zipArt.screen,
         )
     }
@@ -154,6 +183,7 @@ object FolderArtworkScanner {
         entries: List<Pair<String, String?>>,
         gameName: String,
         gameExtension: String,
+        gameFileNames: Set<String>? = null,
     ): FolderArt {
         val images =
             entries
@@ -164,7 +194,7 @@ object FolderArtworkScanner {
                 }.sortedBy { it.uri }
 
         val gameBase = gameName.lowercase(Locale.ROOT)
-        val ambiguous = isAmbiguous(entries, gameBase, gameExtension.lowercase(Locale.ROOT))
+        val ambiguous = isAmbiguous(entries, gameBase, gameExtension.lowercase(Locale.ROOT), gameFileNames)
 
         val cover = pick(images, gameBase, COVER_NAMES, ambiguous)
         val screen = pick(images, gameBase, SCREEN_NAMES, ambiguous).takeIf { it != cover }
@@ -175,18 +205,35 @@ object FolderArtworkScanner {
         entries: List<Pair<String, String?>>,
         gameBase: String,
         gameExtension: String,
+        gameFileNames: Set<String>?,
     ): Boolean {
         val games =
-            entries.filter { (name, _) ->
-                val extension = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
-                extension in PRIMARY_EXTENSIONS || extension == gameExtension
+            if (gameFileNames != null) {
+                // PICO-8: só os cartuchs contam como jogos; `cover.png` não é um segundo jogo.
+                entries.filter { (name, _) -> name.lowercase(Locale.ROOT) in gameFileNames }
+            } else {
+                entries.filter { (name, _) ->
+                    val extension = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
+                    extension in PRIMARY_EXTENSIONS || extension == gameExtension
+                }
             }
         // A single M3U folder may contain several disc images; it is still one game.
-        if (games.count { (name, _) -> name.substringAfterLast('.', "").lowercase(Locale.ROOT) == "m3u" } == 1) {
+        if (gameFileNames == null &&
+            games.count { (name, _) -> name.substringAfterLast('.', "").lowercase(Locale.ROOT) == "m3u" } == 1
+        ) {
             return false
         }
-        val distinctBases = games.map { (name, _) -> name.substringBeforeLast('.').lowercase(Locale.ROOT) }.distinct()
+        val distinctBases = games.map { (name, _) -> baseName(name).lowercase(Locale.ROOT) }.distinct()
         return distinctBases.size > 1 && distinctBases.any { it != gameBase }
+    }
+
+    private fun baseName(name: String): String {
+        val lower = name.lowercase(Locale.ROOT)
+        return when {
+            lower.endsWith(".p8.png") -> name.dropLast(".p8.png".length)
+            lower.endsWith(".p8") -> name.dropLast(".p8".length)
+            else -> name.substringBeforeLast('.')
+        }
     }
 
     private fun pick(

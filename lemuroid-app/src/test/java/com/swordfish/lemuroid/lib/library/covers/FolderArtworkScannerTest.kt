@@ -109,4 +109,29 @@ class FolderArtworkScannerTest {
         assertEquals("file:///roms/COVER.PNG", result.cover)
         assertEquals("file:///roms/Screen.JPG", result.screen)
     }
+
+    @Test
+    fun pico8FolderWithMultipleCartsIsAmbiguous() {
+        val result =
+            FolderArtworkScanner.resolve(
+                entries("game.p8.png", "other.p8.png", "cover.png"),
+                "game",
+                "p8.png",
+                setOf("game.p8.png", "other.p8.png"),
+            )
+        assertNull(result.cover)
+        assertNull(result.screen)
+    }
+
+    @Test
+    fun singlePico8CartFolderAcceptsGenericCover() {
+        val result =
+            FolderArtworkScanner.resolve(
+                entries("game.p8.png", "cover.png"),
+                "game",
+                "p8.png",
+                setOf("game.p8.png"),
+            )
+        assertEquals("file:///roms/cover.png", result.cover)
+    }
 }
