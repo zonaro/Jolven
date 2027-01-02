@@ -28,7 +28,7 @@ import java.text.SimpleDateFormat
 class SaveSyncManagerImpl(
     private val appContext: Context,
     private val directoriesManager: DirectoriesManager,
-) : SaveSyncManager() {
+) : SaveSyncManager {
     private val sharedPreferences = SharedPreferencesHelper.getSharedPreferences(appContext)
 
     private var lastSyncTimestamp: Long

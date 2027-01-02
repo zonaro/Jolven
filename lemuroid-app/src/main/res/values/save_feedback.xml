@@ -9,4 +9,8 @@
     <string name="save_sync_retry">Retry</string>
     <string name="save_sync_play">Play anyway</string>
     <string name="save_sync_waiting">Jolven will check the sync folder again in %1$d seconds.</string>
+    <string name="save_sync_smb">Use the NAS for saves: %1$s</string>
+    <string name="save_sync_smb_summary">Sync with this SMB share instead of %1$s. If both copies change, Jolven uses the NAS version and keeps the local copy in sync-previous.</string>
+    <string name="save_sync_smb_last">Last NAS sync: %1$s</string>
+    <string name="save_sync_smb_failed">NAS sync interrupted. Check the connection and write access, then try again.</string>
 </resources>

@@ -36,6 +36,7 @@ import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.app.shared.main.GameLaunchTaskHandler
 import com.swordfish.lemuroid.app.shared.rumble.RumbleManager
 import com.swordfish.lemuroid.app.shared.saves.SavesImportExportManager
+import com.swordfish.lemuroid.app.shared.savesync.SmbSaveSyncManager
 import com.swordfish.lemuroid.app.shared.settings.ControllerConfigsManager
 import com.swordfish.lemuroid.app.shared.settings.StorageFrameworkPickerLauncher
 import com.swordfish.lemuroid.app.tv.channel.ChannelHandler
@@ -92,9 +93,6 @@ import java.util.zip.ZipInputStream
 abstract class LemuroidApplicationModule {
     @Binds
     abstract fun context(app: LemuroidApplication): Context
-
-    @Binds
-    abstract fun saveSyncManager(saveSyncManagerImpl: SaveSyncManagerImpl): SaveSyncManager
 
     @PerActivity
     @ContributesAndroidInjector(modules = [MainActivity.Module::class])
@@ -361,10 +359,11 @@ abstract class LemuroidApplicationModule {
         @Provides
         @PerApp
         @JvmStatic
-        fun saveSyncManagerImpl(
+        fun saveSyncManager(
             context: Context,
             directoriesManager: DirectoriesManager,
-        ) = SaveSyncManagerImpl(context, directoriesManager)
+        ): SaveSyncManager =
+            SmbSaveSyncManager(context, directoriesManager, SaveSyncManagerImpl(context, directoriesManager))
 
         @Provides
         @PerApp

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -23,7 +24,9 @@ import com.swordfish.lemuroid.app.utils.android.settings.booleanPreferenceState
 import com.swordfish.lemuroid.app.utils.android.settings.indexPreferenceState
 import com.swordfish.lemuroid.app.utils.android.settings.stringsSetPreferenceState
 import com.swordfish.lemuroid.app.utils.android.stringListResource
+import com.swordfish.lemuroid.app.utils.settings.rememberSafePreferenceBooleanSettingState
 import com.swordfish.lemuroid.lib.saves.DsSaveLocation
+import com.swordfish.lemuroid.lib.storage.smb.SmbConfigStore
 
 @Composable
 fun SaveSyncSettingsScreen(
@@ -67,7 +70,8 @@ private fun SaveSyncSettingsScreenContent(
             .collectAsState(true)
             .value
 
-    androidx.compose.runtime.LaunchedEffect(isSyncInProgress) { viewModel.refresh() }
+    val syncMemory = booleanPreferenceState(R.string.pref_key_save_sync_enable, default = false)
+    val canSync = saveSyncState.isConfigured && !isSyncInProgress && (!saveSyncState.smbEnabled || syncMemory.value)
     LemuroidSettingsPage(modifier = modifier.fillMaxSize()) {
         LemuroidSettingsGroup {
             LemuroidSettingsMenuLink(
@@ -81,9 +85,26 @@ private fun SaveSyncSettingsScreenContent(
                     )
                 },
                 subtitle = { Text(text = saveSyncState.configInfo) },
-                enabled = !isSyncInProgress,
+                enabled = !isSyncInProgress && !saveSyncState.smbEnabled,
                 onClick = { saveSyncState.settingsActivity?.let { configure.launch(Intent(context, it)) } },
             )
+            saveSyncState.smbLabel?.let { label ->
+                val preferences = viewModel.smb.saveSyncPreferences
+                LemuroidSettingsSwitch(
+                    state =
+                        key(preferences) {
+                            rememberSafePreferenceBooleanSettingState(
+                                key = SmbConfigStore.KEY_SAVE_SYNC,
+                                defaultValue = false,
+                                preferences = preferences,
+                            )
+                        },
+                    title = { Text(stringResource(R.string.save_sync_smb, label)) },
+                    subtitle = { Text(stringResource(R.string.save_sync_smb_summary, saveSyncState.provider)) },
+                    enabled = !isSyncInProgress,
+                    onCheckedChange = { viewModel.refresh() },
+                )
+            }
             LemuroidSettingsList(
                 state =
                     indexPreferenceState(
@@ -96,7 +117,7 @@ private fun SaveSyncSettingsScreenContent(
                 enabled = !isSyncInProgress,
             )
             LemuroidSettingsSwitch(
-                state = booleanPreferenceState(R.string.pref_key_save_sync_enable, default = false),
+                state = syncMemory,
                 title = { Text(text = stringResource(id = R.string.settings_save_sync_include_saves)) },
                 subtitle = {
                     Text(
@@ -120,7 +141,7 @@ private fun SaveSyncSettingsScreenContent(
                             ),
                     )
                 },
-                enabled = saveSyncState.isConfigured && !isSyncInProgress,
+                enabled = saveSyncState.isConfigured && !isSyncInProgress && !saveSyncState.smbEnabled,
             )
             LemuroidSettingsListMultiSelect(
                 state =
@@ -132,14 +153,14 @@ private fun SaveSyncSettingsScreenContent(
                 subtitle = { Text(text = stringResource(id = R.string.settings_save_sync_include_states_description)) },
                 entryValues = saveSyncState.coreNames,
                 entries = saveSyncState.coreVisibleNames,
-                enabled = saveSyncState.isConfigured && !isSyncInProgress,
+                enabled = canSync,
                 confirmButton = stringResource(id = R.string.ok),
             )
             LemuroidSettingsSwitch(
                 state = booleanPreferenceState(R.string.pref_key_save_sync_auto, default = false),
                 title = { Text(text = stringResource(id = R.string.settings_save_sync_enable_auto)) },
                 subtitle = { Text(text = stringResource(id = R.string.settings_save_sync_enable_auto_description)) },
-                enabled = saveSyncState.isConfigured && !isSyncInProgress,
+                enabled = canSync,
             )
             LemuroidSettingsMenuLink(
                 title = { Text(text = stringResource(id = R.string.settings_save_sync_refresh)) },
@@ -152,7 +173,7 @@ private fun SaveSyncSettingsScreenContent(
                             ),
                     )
                 },
-                enabled = saveSyncState.isConfigured && !isSyncInProgress,
+                enabled = canSync,
                 onClick = { SaveSyncWork.enqueueManualWork(context) },
             )
         }

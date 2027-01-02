@@ -9,4 +9,8 @@
     <string name="save_sync_retry">Reintentar</string>
     <string name="save_sync_play">Jugar de todos modos</string>
     <string name="save_sync_waiting">Jolven volverá a comprobar la carpeta de sincronización en %1$d segundos.</string>
+    <string name="save_sync_smb">Usar el NAS para las partidas: %1$s</string>
+    <string name="save_sync_smb_summary">Usar este recurso SMB en lugar de %1$s. Si cambian ambas copias, Jolven usa la versión del NAS y guarda la copia local en sync-previous.</string>
+    <string name="save_sync_smb_last">Última sincronización con el NAS: %1$s</string>
+    <string name="save_sync_smb_failed">Se interrumpió la sincronización con el NAS. Comprueba la conexión y el permiso de escritura y vuelve a intentarlo.</string>
 </resources>

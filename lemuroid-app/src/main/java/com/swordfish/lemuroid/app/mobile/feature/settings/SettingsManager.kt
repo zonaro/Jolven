@@ -40,7 +40,7 @@ class SettingsManager(
 
     suspend fun autoSaveSync() = booleanPreference(R.string.pref_key_save_sync_auto, false)
 
-    suspend fun syncSaves() = booleanPreference(R.string.pref_key_save_sync_enable, true)
+    suspend fun syncSaves(default: Boolean = true) = booleanPreference(R.string.pref_key_save_sync_enable, default)
 
     suspend fun syncStatesCores() = stringSetPreference(R.string.pref_key_save_sync_cores, setOf())
 
