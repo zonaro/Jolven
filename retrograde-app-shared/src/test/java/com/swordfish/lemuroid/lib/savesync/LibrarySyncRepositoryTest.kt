@@ -90,6 +90,63 @@ class LibrarySyncRepositoryTest {
     }
 
     @Test
+    fun mutationsExportAndSyncApplyToStore() =
+        runBlocking {
+            val device = temporary.newFolder("device")
+            val sync = syncFor(device)
+            val store =
+                FakeStore(
+                    mutableMapOf(
+                        "nes/mario.nes" to FakeGame("nes/mario.nes", false, 50L),
+                    ),
+                )
+            val repository = LibrarySyncRepository(sync, store)
+
+            repository.toggleFavorite("nes/mario.nes", true)
+            assertTrue(store.games.getValue("nes/mario.nes").isFavorite)
+
+            repository.markPlayed("nes/mario.nes", 1000L)
+            assertEquals(1000L, store.games.getValue("nes/mario.nes").lastPlayedAt)
+
+            repository.toggleFavorite("nes/mario.nes", false)
+            assertFalse(store.games.getValue("nes/mario.nes").isFavorite)
+        }
+
+    @Test
+    fun removalWinsOverStaleFavoriteAndDoesNotResurrectOnReconnect() {
+        val a = temporary.newFolder("a")
+        val b = temporary.newFolder("b")
+        val syncA = syncFor(a)
+        val syncB = syncFor(b)
+
+        syncB.saveLocalState(
+            SmbFavoritesSync.State(listOf(SmbFavoritesSync.Entry("k", true, 50L, 100L))),
+        )
+        syncB.sync()
+
+        syncA.saveLocalState(
+            SmbFavoritesSync.State(listOf(SmbFavoritesSync.Entry("k", false, 80L, 200L))),
+        )
+        syncA.sync()
+        assertFalse(
+            syncA
+                .loadLocalState()
+                .entries
+                .first { it.key == "k" }
+                .isFavorite,
+        )
+
+        syncB.sync()
+        assertFalse(
+            syncB
+                .loadLocalState()
+                .entries
+                .first { it.key == "k" }
+                .isFavorite,
+        )
+    }
+
+    @Test
     fun localExportWritesStoreStateAndReconnectKeepsOneEntryPerGame() {
         runBlocking {
             val device = temporary.newFolder("device")

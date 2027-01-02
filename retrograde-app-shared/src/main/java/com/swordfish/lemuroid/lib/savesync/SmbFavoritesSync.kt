@@ -37,6 +37,7 @@ class SmbFavoritesSync(
         val key: String,
         val isFavorite: Boolean = false,
         val lastPlayedAt: Long? = null,
+        val updatedAt: Long = 0L,
     )
 
     @Serializable
@@ -115,25 +116,22 @@ class SmbFavoritesSync(
         a: State,
         b: State,
     ): State {
-        val byKey = LinkedHashMap<String, Entry>()
+        val grouped = LinkedHashMap<String, MutableList<Entry>>()
         for (entry in a.entries + b.entries) {
-            val existing = byKey[entry.key]
-            byKey[entry.key] =
-                if (existing == null) {
-                    entry
-                } else {
-                    Entry(
-                        key = entry.key,
-                        isFavorite = existing.isFavorite || entry.isFavorite,
-                        lastPlayedAt =
-                            maxOf(
-                                existing.lastPlayedAt ?: 0L,
-                                entry.lastPlayedAt ?: 0L,
-                            ).takeIf { it > 0L },
-                    )
-                }
+            grouped.getOrPut(entry.key) { mutableListOf() }.add(entry)
         }
-        val ordered = byKey.values.sortedByDescending { it.lastPlayedAt ?: 0L }
+        val ordered =
+            grouped
+                .map { (key, entries) ->
+                    val newest = entries.maxByOrNull { it.updatedAt } ?: entries.first()
+                    val tie = entries.count { it.updatedAt == newest.updatedAt } > 1
+                    Entry(
+                        key = key,
+                        isFavorite = if (tie) entries.any { it.isFavorite } else newest.isFavorite,
+                        lastPlayedAt = entries.mapNotNull { it.lastPlayedAt }.maxOrNull(),
+                        updatedAt = entries.maxOf { it.updatedAt },
+                    )
+                }.sortedByDescending { it.lastPlayedAt ?: 0L }
         return State(ordered)
     }
 }
