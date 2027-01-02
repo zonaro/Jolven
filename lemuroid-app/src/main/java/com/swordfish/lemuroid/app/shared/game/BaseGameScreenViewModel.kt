@@ -41,9 +41,11 @@ import com.swordfish.touchinput.radial.sensors.TiltConfiguration
 import com.swordfish.touchinput.radial.settings.TouchControllerSettingsManager
 import gg.padkit.inputevents.InputEvent
 import gg.padkit.inputstate.InputState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -63,7 +65,7 @@ class BaseGameScreenViewModel(
     savesManager: SavesManager,
     statesManager: StatesManager,
     statesPreviewManager: StatesPreviewManager,
-    private val saveSyncManager: SaveSyncManager,
+    private val saveSyncManager: SaveSyncManager?,
     private val coreVariablesManager: CoreVariablesManager,
     private val rumbleManager: RumbleManager,
     gameLoader: GameLoader,
@@ -109,11 +111,19 @@ class BaseGameScreenViewModel(
             sideEffects,
         )
 
-    private suspend fun prepareSrmSync(): Boolean =
-        withTimeoutOrNull(SRM_SYNC_TIMEOUT_MS) {
-            saveSyncManager.syncSrm(setOf(systemCoreConfig.coreID)).first()
-            true
-        } ?: false
+    private suspend fun prepareSrmSync() {
+        if (saveSyncManager?.isSrmSyncEnabled() != true) return
+        try {
+            withTimeoutOrNull(SRM_SYNC_TIMEOUT_MS) {
+                // The initial emission only reports that synchronization has started.
+                saveSyncManager.syncSrm(setOf(systemCoreConfig.coreID)).collect()
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Timber.w(error, "Save sync before launch failed; using local saves")
+        }
+    }
 
     data class GameState(
         val video: com.swordfish.lemuroid.app.shared.settings.GameVideoSettings? = null,

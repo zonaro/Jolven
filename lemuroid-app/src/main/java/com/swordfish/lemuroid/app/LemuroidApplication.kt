@@ -61,7 +61,7 @@ class LemuroidApplication :
         registerActivityLifecycleCallbacks(
             object : Application.ActivityLifecycleCallbacks {
                 override fun onActivityStopped(activity: Activity) {
-                    if (saveSyncManager.isSrmSyncEnabled() && activity is BaseGameActivity) {
+                    if (activity is BaseGameActivity && !activity.skipSrmSync && saveSyncManager.isSrmSyncEnabled()) {
                         uploadScope.launch { saveSyncManager.uploadSrmOnExit(emptySet()) }
                     }
                 }

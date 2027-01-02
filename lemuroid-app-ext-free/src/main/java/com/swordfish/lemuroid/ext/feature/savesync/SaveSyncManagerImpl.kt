@@ -20,6 +20,7 @@ import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 
@@ -69,6 +70,19 @@ class SaveSyncManagerImpl(
             val count = synchronized(SYNC_LOCK) { performSaveSyncForCores(cores) }
             emit(count)
         }.flowOn(Dispatchers.IO)
+
+    override suspend fun isSaveFolderEmpty(): Boolean =
+        withContext(Dispatchers.IO) {
+            if (!sharedPreferences.contains(DIRECTORY_KEY)) return@withContext false
+            val uri = getDirectoryUri() ?: throw SecurityException("Missing sync folder permission")
+            val tree = RemoteTree(uri)
+            val saves = tree.findDirectory(listOf(SAVES_DIRECTORY))
+            if (saves != null && tree.containsSave(saves)) return@withContext false
+
+            // Some providers return an empty child cursor for a deleted or disconnected tree.
+            checkNotNull(getDirectoryName(uri)) { "Sync folder unavailable" }
+            true
+        }
 
     override fun isSrmSyncEnabled(): Boolean = sharedPreferences.getBoolean(SRM_ENABLED_KEY, false)
 
@@ -342,6 +356,27 @@ class SaveSyncManagerImpl(
                 listChildren(current).firstOrNull { it.name == segment && it.isDirectory }?.uri
             }
 
+        fun containsSave(directory: Uri): Boolean {
+            val pending = ArrayDeque<Uri>()
+            val visited = mutableSetOf<Uri>()
+            pending.add(directory)
+            while (pending.isNotEmpty()) {
+                val current = pending.removeLast()
+                if (!visited.add(current)) continue
+                for (child in listChildren(current)) {
+                    if (!isSafeFileName(child.name) ||
+                        isIgnoredFile(child.name) ||
+                        child.name.endsWith(".tmp")
+                    ) {
+                        continue
+                    }
+                    if (!child.isDirectory) return true
+                    pending.add(child.uri)
+                }
+            }
+            return false
+        }
+
         private fun listChildren(parent: Uri): List<RemoteEntry> {
             childrenCache[parent]?.let { return it }
 
@@ -357,6 +392,7 @@ class SaveSyncManagerImpl(
             val children: List<RemoteEntry> =
                 contentResolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
                     check(!cursor.extras.getBoolean(DocumentsContract.EXTRA_LOADING))
+                    check(cursor.extras.getString(DocumentsContract.EXTRA_ERROR).isNullOrEmpty())
                     // Some providers do not return columns in projection order, so look them up by name.
                     val idIndex = cursor.getColumnIndexOrThrow(Document.COLUMN_DOCUMENT_ID)
                     val nameIndex = cursor.getColumnIndexOrThrow(Document.COLUMN_DISPLAY_NAME)

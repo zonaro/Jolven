@@ -73,6 +73,8 @@ abstract class BaseGameActivity : ImmersiveActivity() {
     @Inject
     lateinit var saveSyncManager: SaveSyncManager
 
+    internal val skipSrmSync: Boolean get() = intent.getBooleanExtra(EXTRA_SKIP_SRM_SYNC, false)
+
     @Inject
     lateinit var coreVariablesManager: CoreVariablesManager
 
@@ -149,7 +151,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                         savesManager,
                         statesManager,
                         statesPreviewManager,
-                        saveSyncManager,
+                        saveSyncManager.takeUnless { skipSrmSync },
                         coreVariablesManager,
                         rumbleManager,
                         gameLoader,
@@ -503,6 +505,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
         private const val EXTRA_GAME = "GAME"
         private const val EXTRA_LOAD_SAVE = "LOAD_SAVE"
+        private const val EXTRA_SKIP_SRM_SYNC = "SKIP_SRM_SYNC"
         private const val EXTRA_LEANBACK = "LEANBACK"
         private const val EXTRA_SYSTEM_CORE_CONFIG = "EXTRA_SYSTEM_CORE_CONFIG"
 
@@ -521,6 +524,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
             game: Game,
             loadSave: Boolean,
             useLeanback: Boolean,
+            skipSrmSync: Boolean,
         ) {
             val gameActivity =
                 if (useLeanback) {
@@ -532,6 +536,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                 Intent(activity, gameActivity).apply {
                     putExtra(EXTRA_GAME, game)
                     putExtra(EXTRA_LOAD_SAVE, loadSave)
+                    putExtra(EXTRA_SKIP_SRM_SYNC, skipSrmSync)
                     putExtra(EXTRA_LEANBACK, useLeanback)
                     putExtra(EXTRA_SYSTEM_CORE_CONFIG, systemCoreConfig)
                 },

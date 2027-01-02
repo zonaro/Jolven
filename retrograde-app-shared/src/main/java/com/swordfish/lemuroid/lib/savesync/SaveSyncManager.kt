@@ -41,6 +41,9 @@ abstract class SaveSyncManager {
 
     abstract fun computeStatesSpace(core: CoreID): String
 
+    /** Only an accessible, selected folder can be empty. Propagate read failures to the launcher. */
+    open suspend fun isSaveFolderEmpty(): Boolean = false
+
     open fun isSrmSyncEnabled(): Boolean = false
 
     open fun syncSrm(cores: Set<CoreID>): Flow<Int> = emptyFlow()
