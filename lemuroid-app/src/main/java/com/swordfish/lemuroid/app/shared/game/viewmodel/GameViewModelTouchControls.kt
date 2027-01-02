@@ -108,11 +108,6 @@ class GameViewModelTouchControls(
         screenOrientation.value = orientation
     }
 
-    fun isTouchControllerVisible(): Flow<Boolean> =
-        inputs
-            .getEnabledInputDevices()
-            .map { it.isEmpty() }
-
     fun getTouchControllerConfig(): Flow<ControllerConfig> =
         inputs
             .getControllerConfigState()

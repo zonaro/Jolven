@@ -286,8 +286,6 @@ class BaseGameScreenViewModel(
         touchControls.updateScreenOrientation(orientation)
     }
 
-    fun isTouchControllerVisible(): Flow<Boolean> = touchControls.isTouchControllerVisible()
-
     fun getTouchControllerConfig(): Flow<ControllerConfig> = touchControls.getTouchControllerConfig()
 
     fun changeTiltConfiguration(tiltConfig: TiltConfiguration) {

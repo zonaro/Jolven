@@ -87,15 +87,16 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
         }
 
         val controllerConfigState = viewModel.getTouchControllerConfig().collectAsState(null)
-        val touchControlsVisibleState = viewModel.isTouchControllerVisible().collectAsState(false)
+        val enabledDevices = remember(viewModel) { viewModel.inputs.getEnabledInputDevices() }.collectAsState(null)
+        val touchControlsVisible = enabledDevices.value?.isEmpty() == true
+        val flipPadConnected = enabledDevices.value.orEmpty().any { FlipPad.matches(it.name, it.sources) }
         val density = LocalDensity.current
         val insets = WindowInsets.displayCutout
         val settingsFlow = remember(viewModel, density, insets) { viewModel.getTouchControlsSettings(density, insets) }
         val touchControllerSettingsState = settingsFlow.collectAsState(null)
 
         val touchControllerSettings = touchControllerSettingsState.value
-        val graphic =
-            rememberOverlay(if (touchControlsVisibleState.value) touchControllerSettings?.overlay.orEmpty() else "")
+        val graphic = rememberOverlay(if (touchControlsVisible) touchControllerSettings?.overlay.orEmpty() else "")
         val currentControllerConfig = controllerConfigState.value
 
         val tiltConfiguration = viewModel.getTiltConfiguration().collectAsState(TiltConfiguration.Disabled)
@@ -145,7 +146,7 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             )
 
             val fullPos = fullScreenPosition.value
-            val viewPos = viewportPosition.value
+            val viewPos = FlipPad.viewport(fullPos, viewportPosition.value, density, flipPadConnected)
 
             LaunchedEffect(fullPos, viewPos) {
                 val viewport =
@@ -181,7 +182,7 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                     val isVisible =
                         touchControllerSettings != null &&
                             currentControllerConfig != null &&
-                            touchControlsVisibleState.value
+                            touchControlsVisible
 
                     if (isVisible) {
                         val theme =
@@ -248,7 +249,7 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                 viewModel.touchControls.nextPlayer()
             }
         }
-        if (viewModel.isLocalCable && !match.value.active && touchControlsVisibleState.value) {
+        if (viewModel.isLocalCable && !match.value.active && touchControlsVisible) {
             val player = viewModel.touchControls.touchPort.collectAsState()
             androidx.compose.material3.FilledTonalButton(
                 modifier = Modifier.align(Alignment.TopEnd),
