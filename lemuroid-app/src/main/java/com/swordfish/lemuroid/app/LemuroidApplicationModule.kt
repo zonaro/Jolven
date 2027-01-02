@@ -21,6 +21,7 @@ package com.swordfish.lemuroid.app
 
 import android.content.Context
 import androidx.room.Room
+import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.game.GameActivity
 import com.swordfish.lemuroid.app.mobile.feature.game.GameService
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.GameMenuActivity
@@ -59,6 +60,7 @@ import com.swordfish.lemuroid.lib.library.db.dao.Migrations
 import com.swordfish.lemuroid.lib.library.metadata.GameMetadataProvider
 import com.swordfish.lemuroid.lib.migration.DesmumeMigrationHandler
 import com.swordfish.lemuroid.lib.preferences.HarmonySharedPreferencesProvider
+import com.swordfish.lemuroid.lib.saves.DsSaveLocation
 import com.swordfish.lemuroid.lib.saves.SavesCoherencyEngine
 import com.swordfish.lemuroid.lib.saves.SavesManager
 import com.swordfish.lemuroid.lib.saves.StatesManager
@@ -254,7 +256,18 @@ abstract class LemuroidApplicationModule {
         @Provides
         @PerApp
         @JvmStatic
-        fun savesManager(directoriesManager: DirectoriesManager) = SavesManager(directoriesManager)
+        fun savesManager(
+            context: Context,
+            directoriesManager: DirectoriesManager,
+            sharedPreferences: SharedPreferencesProvider,
+        ) = SavesManager(
+            savesDirectoryProvider = { directoriesManager.getSavesDirectory() },
+            dsSaveLocation = {
+                DsSaveLocation.fromValue(
+                    sharedPreferences.get().getString(context.getString(R.string.pref_key_ds_save_location), null),
+                )
+            },
+        )
 
         @Provides
         @PerApp

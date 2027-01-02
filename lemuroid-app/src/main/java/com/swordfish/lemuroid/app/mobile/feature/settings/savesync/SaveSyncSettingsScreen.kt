@@ -14,12 +14,16 @@ import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidScaffold
 import com.swordfish.lemuroid.app.shared.savesync.SaveSyncWork
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsGroup
+import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsList
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsListMultiSelect
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsMenuLink
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsPage
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsSwitch
 import com.swordfish.lemuroid.app.utils.android.settings.booleanPreferenceState
+import com.swordfish.lemuroid.app.utils.android.settings.indexPreferenceState
 import com.swordfish.lemuroid.app.utils.android.settings.stringsSetPreferenceState
+import com.swordfish.lemuroid.app.utils.android.stringListResource
+import com.swordfish.lemuroid.lib.saves.DsSaveLocation
 
 @Composable
 fun SaveSyncSettingsScreen(
@@ -79,6 +83,17 @@ private fun SaveSyncSettingsScreenContent(
                 subtitle = { Text(text = saveSyncState.configInfo) },
                 enabled = !isSyncInProgress,
                 onClick = { saveSyncState.settingsActivity?.let { configure.launch(Intent(context, it)) } },
+            )
+            LemuroidSettingsList(
+                state =
+                    indexPreferenceState(
+                        R.string.pref_key_ds_save_location,
+                        DsSaveLocation.DEFAULT.value,
+                        stringListResource(R.array.pref_key_ds_save_location_values),
+                    ),
+                title = { Text(text = stringResource(id = R.string.settings_title_ds_save_location)) },
+                items = stringListResource(R.array.pref_key_ds_save_location_display_names),
+                enabled = !isSyncInProgress,
             )
             LemuroidSettingsSwitch(
                 state = booleanPreferenceState(R.string.pref_key_save_sync_enable, default = false),

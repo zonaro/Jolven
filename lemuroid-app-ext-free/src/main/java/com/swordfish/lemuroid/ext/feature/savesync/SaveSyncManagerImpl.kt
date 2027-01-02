@@ -10,6 +10,7 @@ import com.swordfish.lemuroid.common.kotlin.writeBytesAtomic
 import com.swordfish.lemuroid.ext.R
 import com.swordfish.lemuroid.lib.library.CoreID
 import com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
+import com.swordfish.lemuroid.lib.saves.AutoStateMover
 import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
 import com.swordfish.lemuroid.lib.savesync.SrmSave
 import com.swordfish.lemuroid.lib.savesync.SrmSyncEngine
@@ -240,33 +241,14 @@ class SaveSyncManagerImpl(
         pulledSaves: List<File>,
         syncedStateCores: Set<CoreID>,
     ) {
-        if (pulledSaves.isEmpty()) return
-        val gameNames = pulledSaves.map { it.nameWithoutExtension }.toSet()
-        directoriesManager
-            .getStatesDirectory()
-            .listFiles()
-            ?.filter { coreDir -> coreDir.isDirectory && syncedStateCores.none { it.coreName == coreDir.name } }
-            ?.forEach { coreDir ->
-                coreDir
-                    .listFiles()
-                    ?.filter { it.isFile && it.name.endsWith(AUTO_STATE_SUFFIX) }
-                    ?.filter { it.name.removeSuffix(AUTO_STATE_SUFFIX).substringBeforeLast(".") in gameNames }
-                    ?.forEach { moveToTrash(it, "$STATES_DIRECTORY/${coreDir.name}/${it.name}") }
-            }
-    }
-
-    private fun moveToTrash(
-        file: File,
-        path: String,
-    ) {
-        val trash = File(appContext.getExternalFilesDir(null), TRASH_DIRECTORY)
-        val target = File(trash, "${System.currentTimeMillis()}/$path")
-        target.parentFile?.mkdirs()
-        if (file.renameTo(target)) {
-            Log.i("SaveSync", "Moved $path to the trash.")
-        } else {
-            Log.w("SaveSync", "Unable to move $path to the trash.")
-        }
+        val moved =
+            AutoStateMover.moveAside(
+                statesDirectory = directoriesManager.getStatesDirectory(),
+                pulledSaves = pulledSaves,
+                syncedStateCoreNames = syncedStateCores.map { it.coreName }.toSet(),
+                trashDirectory = File(appContext.getExternalFilesDir(null), TRASH_DIRECTORY),
+            )
+        moved.forEach { Log.i("SaveSync", "Moved auto state ${it.name} to the trash.") }
     }
 
     override fun computeSavesSpace() = getSizeHumanReadable(directoriesManager.getSavesDirectory())
@@ -564,7 +546,6 @@ class SaveSyncManagerImpl(
         private const val BLANK_CHECK_MAX_BYTES = 2L * 1024 * 1024
 
         private const val TRASH_DIRECTORY = "save-sync-trash"
-        private const val AUTO_STATE_SUFFIX = ".state"
 
         const val DIRECTORY_KEY = "folder-sync-directory"
         private const val SRM_ENABLED_KEY = "srm-sync-opt-in"
