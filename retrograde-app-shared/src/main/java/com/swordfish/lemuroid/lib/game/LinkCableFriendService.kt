@@ -58,13 +58,8 @@ class LinkCableFriendService(
     }
 
     private fun load() {
-        val stored = loadState() ?: return
-        val state =
-            if (stored == null) {
-                null
-            } else {
-                runCatching { json.decodeFromString(LinkCableState.serializer(), stored) }.getOrNull()
-            }
+        val stored = runCatching { loadState() }.getOrNull() ?: return
+        val state = runCatching { json.decodeFromString(LinkCableState.serializer(), stored) }.getOrNull()
         if (state == null) return
         state.friends.forEach { friends[it.id] = it }
         state.invites.forEach { invites[it.id] = it }
