@@ -118,6 +118,9 @@ interface GameDao {
     @Query("SELECT * FROM games ORDER BY lastPlayedAt DESC, id ASC")
     fun selectByLastPlayed(): PagingSource<Int, Game>
 
+    @Query("SELECT * FROM games")
+    suspend fun selectAll(): List<Game>
+
     @Query("SELECT * FROM games WHERE isFavorite = 1 ORDER BY title ASC")
     fun selectFavorites(): PagingSource<Int, Game>
 

@@ -46,15 +46,32 @@ class SmbFavoritesSync(
 
     fun sync(): Int {
         if (!share.folderExists(folder)) throw java.io.IOException("SMB folder unavailable")
-        val local = readLocal()
-        val remote = readRemote()
-        val merged = merge(local, remote)
+        val local = loadLocalState()
+        val remote = loadRemoteState()
+        val merged = mergeStates(local, remote)
         val changed = if (merged != local) 1 else 0
         val remoteChanged = if (merged != remote) 1 else 0
-        writeLocal(merged)
-        writeRemote(merged)
+        saveLocalState(merged)
+        writeRemoteState(merged)
         return changed + remoteChanged
     }
+
+    fun loadLocalState(): State = readLocal()
+
+    fun loadRemoteState(): State = readRemote()
+
+    fun saveLocalState(state: State) {
+        writeLocal(state)
+    }
+
+    fun writeRemoteState(state: State) {
+        writeRemote(state)
+    }
+
+    fun mergeStates(
+        a: State,
+        b: State,
+    ): State = merge(a, b)
 
     private fun readLocal(): State {
         if (!stateFile.exists()) return State()
