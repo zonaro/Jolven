@@ -4,9 +4,11 @@ package com.swordfish.lemuroid.lib.storage.smb
 import android.content.Context
 import android.net.Uri
 import androidx.leanback.preference.LeanbackPreferenceFragment
+import com.swordfish.lemuroid.common.files.CompoundExtensions
 import com.swordfish.lemuroid.common.kotlin.extractEntryToFile
 import com.swordfish.lemuroid.common.kotlin.writeToFile
 import com.swordfish.lemuroid.lib.library.GameSystem
+import com.swordfish.lemuroid.lib.library.covers.Pico8ArtScanner
 import com.swordfish.lemuroid.lib.library.db.entity.DataFile
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.storage.BaseStorageFile
@@ -73,8 +75,9 @@ class SmbStorageProvider(
                 directories += entries.filter { it.isDirectory && it.name != "@eaDir" }.map { it.path }
                 // Folders on a network share often have other things too (e.g. PC games): those files are skipped
                 // without reading them, since each file read goes through the network.
+                val hasCarts = entries.any { !it.isDirectory && Pico8ArtScanner.isPico8Cart(it.name) }
                 emit(
-                    entries.filter { !it.isDirectory && isScannable(it.name) }.map {
+                    entries.filter { !it.isDirectory && isScannable(it.name, hasCarts) }.map {
                         val uri = buildUri(config, it.path)
                         BaseStorageFile(
                             name = it.name,
@@ -212,8 +215,12 @@ class SmbStorageProvider(
                 .toSet()
         }
 
-        private fun isScannable(name: String): Boolean =
-            name.substringAfterLast('.', "").lowercase() in SCANNABLE_EXTENSIONS
+        private fun isScannable(
+            name: String,
+            hasCarts: Boolean,
+        ): Boolean =
+            CompoundExtensions.extension(name) in SCANNABLE_EXTENSIONS ||
+                (hasCarts && name.endsWith(".lua", ignoreCase = true))
 
         /** "smb://server/share/folder/file" for a [path] inside the share of the [config]. */
         fun buildUri(

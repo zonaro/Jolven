@@ -26,6 +26,7 @@ import com.swordfish.lemuroid.lib.bios.BiosManager
 import com.swordfish.lemuroid.lib.bios.CartridgeBios
 import com.swordfish.lemuroid.lib.library.covers.CustomCoverManager
 import com.swordfish.lemuroid.lib.library.covers.FolderArtworkScanner
+import com.swordfish.lemuroid.lib.library.covers.Pico8ArtScanner
 import com.swordfish.lemuroid.lib.library.covers.pico8CoverForUpdate
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.lib.library.db.entity.DataFile
@@ -321,10 +322,11 @@ class LemuroidLibrary(
         biosManager.deleteBiosBefore(startedAtMs)
     }
 
-    private fun sortedFilesForScanning(groupedStorageFile: GroupedStorageFiles): List<BaseStorageFile> =
-        groupedStorageFile.dataFiles.sortedBy {
-            it.name
-        } + listOf(groupedStorageFile.primaryFile)
+    private fun sortedFilesForScanning(groupedStorageFile: GroupedStorageFiles): List<BaseStorageFile> {
+        val primary = groupedStorageFile.primaryFile
+        if (Pico8ArtScanner.isPico8Cart(primary.name)) return listOf(primary)
+        return groupedStorageFile.dataFiles.sortedBy { it.name } + primary
+    }
 
     private fun convertGameMetadataToGame(
         groupedStorageFile: GroupedStorageFiles,
