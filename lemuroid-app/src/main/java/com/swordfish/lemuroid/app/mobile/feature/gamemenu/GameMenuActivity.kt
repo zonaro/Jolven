@@ -222,6 +222,9 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                     composable(GameMenuRoute.NETPLAY) {
                         GameMenuNetplayScreen(gameMenuRequest.game) { onResult { } }
                     }
+                    composable(GameMenuRoute.FRIENDS) {
+                        GameMenuFriendsScreen()
+                    }
                     composable(GameMenuRoute.OPTIONS) {
                         GameMenuCoreOptionsScreen(
                             viewModel(

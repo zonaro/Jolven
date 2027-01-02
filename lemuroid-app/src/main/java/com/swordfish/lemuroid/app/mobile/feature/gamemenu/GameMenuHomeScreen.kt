@@ -127,6 +127,14 @@ fun GameMenuHomeScreen(
                     navController.navigateToRoute(GameMenuRoute.NETPLAY)
                 },
             )
+
+            LemuroidSettingsMenuLink(
+                title = { Text(text = stringResource(id = R.string.game_menu_friends)) },
+                icon = { Icon(Icons.Default.Groups, contentDescription = null) },
+                onClick = {
+                    navController.navigateToRoute(GameMenuRoute.FRIENDS)
+                },
+            )
         }
 
         LemuroidSettingsMenuLink(

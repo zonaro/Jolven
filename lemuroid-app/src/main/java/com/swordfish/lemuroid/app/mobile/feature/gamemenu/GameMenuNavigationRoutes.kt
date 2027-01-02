@@ -53,6 +53,11 @@ enum class GameMenuRoute(
         titleId = R.string.cartridge_netplay_title,
         parent = HOME,
     ),
+    FRIENDS(
+        route = "friends",
+        titleId = R.string.game_menu_friends,
+        parent = HOME,
+    ),
     ;
 
     fun canGoBack(): Boolean = parent != null
