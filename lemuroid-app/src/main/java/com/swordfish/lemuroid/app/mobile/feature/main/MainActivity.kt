@@ -1,6 +1,7 @@
 package com.swordfish.lemuroid.app.mobile.feature.main
 
 import android.app.Activity
+import com.swordfish.lemuroid.app.shared.savesync.SmbLibrarySyncController
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
@@ -668,9 +669,15 @@ class MainActivity :
                 retrogradeDb: RetrogradeDatabase,
                 shortcutsGenerator: ShortcutsGenerator,
                 gameLauncher: GameLauncher,
-            ) = GameInteractor(mainActivity, retrogradeDb, false, shortcutsGenerator, gameLauncher) {
-                mainActivity.mainViewModel.onGameLaunched()
-            }
+            ) = GameInteractor(
+                mainActivity,
+                retrogradeDb,
+                false,
+                shortcutsGenerator,
+                gameLauncher,
+                librarySync = SmbLibrarySyncController(mainActivity, retrogradeDb.gameDao()),
+                onGameLaunched = { mainActivity.mainViewModel.onGameLaunched() },
+            )
         }
     }
 }

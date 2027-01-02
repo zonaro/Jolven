@@ -1,6 +1,7 @@
 package com.swordfish.lemuroid.app.tv.main
 
 import android.Manifest
+import com.swordfish.lemuroid.app.shared.savesync.SmbLibrarySyncController
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -175,7 +176,15 @@ class MainTVActivity :
                 retrogradeDb: RetrogradeDatabase,
                 shortcutsGenerator: ShortcutsGenerator,
                 gameLauncher: GameLauncher,
-            ) = GameInteractor(activity, retrogradeDb, true, shortcutsGenerator, gameLauncher)
+            ) = GameInteractor(
+                activity,
+                retrogradeDb,
+                true,
+                shortcutsGenerator,
+                gameLauncher,
+                librarySync = SmbLibrarySyncController(activity, retrogradeDb.gameDao()),
+                onGameLaunched = {},
+            )
         }
     }
 }
